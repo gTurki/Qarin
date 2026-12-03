@@ -1,0 +1,45 @@
+package com.example.qarin.domain;
+
+import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+
+/** An insurer's answer to one request. Visible to that insurer and to the requesting client only. */
+@Entity
+@Table(uniqueConstraints = @UniqueConstraint(columnNames = {"rfq_id", "insurer_id"}))
+@Getter
+@Setter
+@NoArgsConstructor
+public class Quote {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    private Rfq rfq;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    private Insurer insurer;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private QuoteStatus status = QuoteStatus.SUBMITTED;
+
+    private Integer validityDays = 30;
+
+    @Column(length = 2000)
+    private String exclusions;
+
+    @Column(length = 2000)
+    private String notes;
+
+    private Instant submittedAt = Instant.now();
+
+    @OneToMany(mappedBy = "quote", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<QuoteClass> classes = new ArrayList<>();
+}

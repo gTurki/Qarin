@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif;
+  --color-ink: #0b3c49;
+  --color-ink-soft: #12505f;
+  --color-brand: #1fa187;
+  --color-brand-dark: #178069;
+  --color-mint: #e9f3f1;
+  --color-amber: #f2a33a;
+  --color-danger: #dc2626;
+}
+
+body {
+  background: #f6f9f8;
+  color: #1f2937;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: white;
+  }
+}

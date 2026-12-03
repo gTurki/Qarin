@@ -1,0 +1,277 @@
+package com.example.qarin.config;
+
+import com.example.qarin.domain.*;
+import com.example.qarin.repo.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.ApplicationArguments;
+import org.springframework.boot.ApplicationRunner;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.util.*;
+
+/**
+ * Seeds the unified hospital list, demo accounts and the Demo Day scenario on an empty database.
+ * Insurers and companies are fictional; hospital names are public provider names, their network
+ * membership here is demo data only.
+ */
+@Component
+public class DataSeeder implements ApplicationRunner {
+    private static final Logger log = LoggerFactory.getLogger(DataSeeder.class);
+    public static final String DEMO_PASSWORD = "Qarin@2026";
+
+    private final boolean enabled;
+    private final HospitalRepository hospitals;
+    private final InsurerRepository insurers;
+    private final ClientCompanyRepository companies;
+    private final UserRepository users;
+    private final RfqRepository rfqs;
+    private final PasswordEncoder encoder;
+
+    public DataSeeder(@Value("${qarin.seed.enabled:true}") boolean enabled, HospitalRepository hospitals,
+                      InsurerRepository insurers, ClientCompanyRepository companies, UserRepository users,
+                      RfqRepository rfqs, PasswordEncoder encoder) {
+        this.enabled = enabled;
+        this.hospitals = hospitals;
+        this.insurers = insurers;
+        this.companies = companies;
+        this.users = users;
+        this.rfqs = rfqs;
+        this.encoder = encoder;
+    }
+
+    @Override
+    @Transactional
+    public void run(ApplicationArguments args) {
+        if (!enabled || users.count() > 0) {
+            return;
+        }
+        log.info("Seeding Qarin demo data...");
+        Map<String, Hospital> h = seedHospitals();
+
+        Insurer nakheel = insurer("النخيل للتأمين", "Nakheel Insurance", "#d97706");
+        Insurer dir = insurer("درع الصحة للتأمين", "Dir Health Insurance", "#0f766e");
+        Insurer mathalla = insurer("مظلة للتأمين التعاوني", "Mathalla Cooperative", "#7c3aed");
+        Insurer rawa = insurer("رواء للتأمين", "Rawa Insurance", "#2563eb");
+
+        ClientCompany masar = company("شركة مسار للمقاولات", "1010000001", "المقاولات والإنشاءات", "الرياض");
+        ClientCompany khaleej = company("مصنع الخليج للأغذية", "2050000002", "الصناعات الغذائية", "الدمام");
+
+        user("client@qarin.sa", "سارة العتيبي - الموارد البشرية", Role.CLIENT, masar, null);
+        user("broker@qarin.sa", "خالد الحربي - وسيط تأمين", Role.BROKER, masar, null);
+        user("food@qarin.sa", "عبدالله الدوسري - الموارد البشرية", Role.CLIENT, khaleej, null);
+        user("nakheel@qarin.sa", "مكتتب - النخيل", Role.INSURER, null, nakheel);
+        user("dir@qarin.sa", "مكتتب - درع الصحة", Role.INSURER, null, dir);
+        user("mathalla@qarin.sa", "مكتتب - مظلة", Role.INSURER, null, mathalla);
+        user("rawa@qarin.sa", "مكتتب - رواء", Role.INSURER, null, rawa);
+        user("ia@qarin.sa", "هيئة التأمين - الرقابة", Role.REGULATOR, null, null);
+
+        // ---- Demo Day scenario: two classes, five hospitals, three quotes.
+        List<Hospital> five = List.of(h.get("habib-olaya"), h.get("kingdom"), h.get("dallah"), h.get("mouwasat-ryd"), h.get("german-ryd"));
+        Rfq demo = rfq(masar, "تجديد التأمين الطبي للموظفين 2027", RfqStatus.OPEN, 9);
+        RfqClass a = rfqClass(demo, "الإدارة (A)", 0, BenefitSpec.builder()
+                .annualLimit(1_000_000).roomType(RoomType.PRIVATE).dentalLimit(5000).opticalLimit(1500)
+                .maternityLimit(20000).opCopayPercent(10).opCopayCap(50).pharmacyCopayPercent(10)
+                .chronicCovered(true).preexistingCovered(true).worldwideEmergency(true).build(), five, 18, 14, 30, 2);
+        RfqClass b = rfqClass(demo, "الموظفون (B)", 1, BenefitSpec.builder()
+                .annualLimit(1_000_000).roomType(RoomType.SHARED).dentalLimit(2000).opticalLimit(800)
+                .maternityLimit(15000).opCopayPercent(20).opCopayCap(100).pharmacyCopayPercent(20)
+                .chronicCovered(true).preexistingCovered(true).worldwideEmergency(false).build(), five, 120, 40, 70, 4);
+
+        // Cheapest by total, but drops Dr. Sulaiman Al Habib from both classes.
+        Quote qn = quote(demo, nakheel, null, "سعر تنافسي لعميل جديد.");
+        quoteClass(qn, a, "NK-Gold", a.getBenefits().toBuilder().build(), without(five, "habib-olaya", h), 8200, 12100, 6400, 26500);
+        quoteClass(qn, b, "NK-Silver", b.getBenefits().toBuilder().build(), without(five, "habib-olaya", h), 3500, 5400, 2800, 12000);
+
+        // Fully compliant, adds one hospital on top.
+        Quote qd = quote(demo, dir, null, "مطابق للطلب بالكامل مع إضافة مستشفى الحمادي.");
+        List<Hospital> plus = new ArrayList<>(five);
+        plus.add(h.get("hammadi"));
+        quoteClass(qd, a, "Net 1", a.getBenefits().toBuilder().build(), plus, 9800, 14500, 7600, 31000);
+        quoteClass(qd, b, "Net 3", b.getBenefits().toBuilder().build(), five, 3900, 6100, 3100, 13500);
+
+        // Looks cheaper per member, but does not insure seniors and cuts dental in class B.
+        Quote qm = quote(demo, mathalla, "لا يشمل كبار السن فوق 65 سنة إلا بعد تعبئة نموذج الإفصاح الطبي.", null);
+        quoteClass(qm, a, "NW5", a.getBenefits().toBuilder().build(), five, 9300, 13800, 7200, null);
+        quoteClass(qm, b, "NW2", b.getBenefits().toBuilder().dentalLimit(1500).opCopayCap(150).build(), five, 3700, 5800, 2950, null);
+        rfqs.save(demo);
+
+        // ---- Second open request, one quote so far.
+        Rfq food = rfq(khaleej, "التأمين الطبي لعمال المصنع", RfqStatus.OPEN, 14);
+        List<Hospital> east = List.of(h.get("mouwasat-dmm"), h.get("almana"), h.get("dmc"));
+        RfqClass fc = rfqClass(food, "العمال (C)", 0, BenefitSpec.builder()
+                .annualLimit(500_000).roomType(RoomType.SHARED).dentalLimit(1000).opticalLimit(500)
+                .maternityLimit(10000).opCopayPercent(20).opCopayCap(75).pharmacyCopayPercent(20)
+                .chronicCovered(true).preexistingCovered(true).worldwideEmergency(false).build(), east, 260, 30, 45, 0);
+        Quote fq = quote(food, dir, null, null);
+        quoteClass(fq, fc, "Net 4", fc.getBenefits().toBuilder().build(), east, 1450, 2900, 1250, null);
+        rfqs.save(food);
+
+        // ---- Historic awarded request, for market statistics.
+        Rfq old = rfq(khaleej, "التأمين الطبي للإدارة 2026", RfqStatus.AWARDED, -200);
+        List<Hospital> eastPremium = List.of(h.get("habib-khobar"), h.get("almana"), h.get("moosa"));
+        RfqClass oc = rfqClass(old, "الإدارة (A)", 0, BenefitSpec.builder()
+                .annualLimit(1_000_000).roomType(RoomType.PRIVATE).dentalLimit(4000).opticalLimit(1200)
+                .maternityLimit(20000).opCopayPercent(10).opCopayCap(50).pharmacyCopayPercent(10)
+                .chronicCovered(true).preexistingCovered(true).worldwideEmergency(true).build(), eastPremium, 25, 18, 40, 1);
+        Quote o1 = quote(old, nakheel, null, null);
+        quoteClass(o1, oc, "NK-Gold", oc.getBenefits().toBuilder().build(), eastPremium, 8900, 13200, 6900, 28000);
+        Quote o2 = quote(old, rawa, null, null);
+        quoteClass(o2, oc, "R-Platinum", oc.getBenefits().toBuilder().build(), eastPremium, 9400, 13900, 7100, 29500);
+        o1.setStatus(QuoteStatus.ACCEPTED);
+        o2.setStatus(QuoteStatus.REJECTED);
+        rfqs.save(old);
+        old.setAwardedQuote(o1);
+
+        log.info("Seed complete. Demo password for every account: {}", DEMO_PASSWORD);
+    }
+
+    private Map<String, Hospital> seedHospitals() {
+        Object[][] rows = {
+                {"habib-olaya", "Dr. Sulaiman Al Habib Hospital - Olaya", "مستشفى د. سليمان الحبيب - العليا", "الرياض", "HOSPITAL", 1},
+                {"kingdom", "Kingdom Hospital", "مستشفى المملكة", "الرياض", "HOSPITAL", 1},
+                {"fakeeh-ryd", "Dr. Soliman Fakeeh Hospital - Riyadh", "مستشفى د. سليمان فقيه - الرياض", "الرياض", "HOSPITAL", 1},
+                {"dallah", "Dallah Hospital - Al Nakheel", "مستشفى دله - النخيل", "الرياض", "HOSPITAL", 2},
+                {"mouwasat-ryd", "Al Mouwasat Hospital - Riyadh", "مستشفى المواساة - الرياض", "الرياض", "HOSPITAL", 2},
+                {"german-ryd", "Saudi German Hospital - Riyadh", "المستشفى السعودي الألماني - الرياض", "الرياض", "HOSPITAL", 2},
+                {"hammadi", "Al Hammadi Hospital - Olaya", "مستشفى الحمادي - العليا", "الرياض", "HOSPITAL", 2},
+                {"smc", "Specialized Medical Center Hospital", "مستشفى المركز التخصصي الطبي", "الرياض", "HOSPITAL", 2},
+                {"magrabi-ryd", "Magrabi Eye Hospital - Riyadh", "مستشفى مغربي للعيون - الرياض", "الرياض", "HOSPITAL", 2},
+                {"hayat-ryd", "Hayat National Hospital - Riyadh", "مستشفى الحياة الوطني - الرياض", "الرياض", "HOSPITAL", 3},
+                {"riyadh-care", "Riyadh Care Hospital", "مستشفى رعاية الرياض", "الرياض", "HOSPITAL", 3},
+                {"ram-dental", "Ram Dental Clinics", "عيادات رام للأسنان", "الرياض", "DENTAL", 3},
+                {"iman", "Al Iman General Hospital (MOH)", "مستشفى الإيمان العام", "الرياض", "HOSPITAL", 4},
+                {"fakeeh-jed", "Dr. Soliman Fakeeh Hospital - Jeddah", "مستشفى د. سليمان فقيه - جدة", "جدة", "HOSPITAL", 1},
+                {"imc", "International Medical Center", "المركز الطبي الدولي", "جدة", "HOSPITAL", 1},
+                {"german-jed", "Saudi German Hospital - Jeddah", "المستشفى السعودي الألماني - جدة", "جدة", "HOSPITAL", 2},
+                {"erfan", "Dr. Erfan & Bagedo General Hospital", "مستشفى د. عرفان وباقدو العام", "جدة", "HOSPITAL", 2},
+                {"national-jed", "National Hospital - Jeddah", "المستشفى الوطني - جدة", "جدة", "HOSPITAL", 3},
+                {"kfgh-jed", "King Fahd General Hospital (MOH)", "مستشفى الملك فهد العام - جدة", "جدة", "HOSPITAL", 4},
+                {"habib-khobar", "Dr. Sulaiman Al Habib Hospital - Khobar", "مستشفى د. سليمان الحبيب - الخبر", "الخبر", "HOSPITAL", 1},
+                {"almana", "Almana General Hospital - Khobar", "مستشفى المانع العام - الخبر", "الخبر", "HOSPITAL", 2},
+                {"mouwasat-dmm", "Al Mouwasat Hospital - Dammam", "مستشفى المواساة - الدمام", "الدمام", "HOSPITAL", 2},
+                {"dmc", "Dammam Medical Complex (MOH)", "مجمع الدمام الطبي", "الدمام", "HOSPITAL", 4},
+                {"moosa", "Al Moosa Specialist Hospital", "مستشفى الموسى التخصصي", "الأحساء", "HOSPITAL", 2},
+                {"mouwasat-med", "Al Mouwasat Hospital - Madinah", "مستشفى المواساة - المدينة المنورة", "المدينة المنورة", "HOSPITAL", 2},
+                {"german-med", "Saudi German Hospital - Madinah", "المستشفى السعودي الألماني - المدينة المنورة", "المدينة المنورة", "HOSPITAL", 2},
+                {"kfh-med", "King Fahad Hospital - Madinah (MOH)", "مستشفى الملك فهد - المدينة المنورة", "المدينة المنورة", "HOSPITAL", 4},
+                {"noor", "Al Noor Specialist Hospital (MOH)", "مستشفى النور التخصصي", "مكة المكرمة", "HOSPITAL", 4},
+                {"abha-private", "Abha Private Hospital", "مستشفى أبها الخاص", "أبها", "HOSPITAL", 3},
+                {"hayat-abha", "Hayat National Hospital - Abha", "مستشفى الحياة الوطني - أبها", "أبها", "HOSPITAL", 3},
+                {"asir", "Asir Central Hospital (MOH)", "مستشفى عسير المركزي", "أبها", "HOSPITAL", 4},
+                {"qassim-national", "Qassim National Hospital", "مستشفى القصيم الوطني", "بريدة", "HOSPITAL", 3},
+        };
+        Map<String, Hospital> map = new LinkedHashMap<>();
+        for (Object[] r : rows) {
+            Hospital x = new Hospital();
+            x.setNameEn((String) r[1]);
+            x.setNameAr((String) r[2]);
+            x.setCity((String) r[3]);
+            x.setType((String) r[4]);
+            x.setTier((Integer) r[5]);
+            map.put((String) r[0], hospitals.save(x));
+        }
+        return map;
+    }
+
+    private static List<Hospital> without(List<Hospital> list, String key, Map<String, Hospital> h) {
+        return list.stream().filter(x -> x != h.get(key)).toList();
+    }
+
+    private Insurer insurer(String ar, String en, String color) {
+        Insurer i = new Insurer();
+        i.setNameAr(ar);
+        i.setNameEn(en);
+        i.setColor(color);
+        return insurers.save(i);
+    }
+
+    private ClientCompany company(String name, String cr, String sector, String city) {
+        ClientCompany c = new ClientCompany();
+        c.setName(name);
+        c.setCrNumber(cr);
+        c.setSector(sector);
+        c.setCity(city);
+        return companies.save(c);
+    }
+
+    private void user(String email, String name, Role role, ClientCompany company, Insurer insurer) {
+        User u = new User();
+        u.setEmail(email);
+        u.setFullName(name);
+        u.setRole(role);
+        u.setCompany(company);
+        u.setInsurer(insurer);
+        u.setPasswordHash(encoder.encode(DEMO_PASSWORD));
+        users.save(u);
+    }
+
+    private static int seq = 41000;
+
+    private Rfq rfq(ClientCompany company, String title, RfqStatus status, int deadlineInDays) {
+        Rfq r = new Rfq();
+        r.setReference("QRN-2026-" + (seq += 137));
+        r.setTitle(title);
+        r.setCompany(company);
+        r.setStatus(status);
+        Instant published = Instant.now().minus(Math.max(1, -deadlineInDays + 14), ChronoUnit.DAYS);
+        r.setCreatedAt(published.minus(1, ChronoUnit.DAYS));
+        r.setPublishedAt(published);
+        r.setDeadline(LocalDate.now().plusDays(deadlineInDays));
+        r.setPolicyStart(LocalDate.now().plusDays(deadlineInDays + 20));
+        return r;
+    }
+
+    private static RfqClass rfqClass(Rfq r, String name, int pos, BenefitSpec b, List<Hospital> hs,
+                                     int emp, int sp, int ch, int sr) {
+        RfqClass c = new RfqClass();
+        c.setRfq(r);
+        c.setName(name);
+        c.setPosition(pos);
+        c.setBenefits(b);
+        c.setHospitals(new LinkedHashSet<>(hs));
+        c.setEmployees(emp);
+        c.setSpouses(sp);
+        c.setChildren(ch);
+        c.setSeniors(sr);
+        r.getClasses().add(c);
+        return c;
+    }
+
+    private static Quote quote(Rfq r, Insurer insurer, String exclusions, String notes) {
+        Quote q = new Quote();
+        q.setRfq(r);
+        q.setInsurer(insurer);
+        q.setExclusions(exclusions);
+        q.setNotes(notes);
+        q.setSubmittedAt(r.getPublishedAt().plus(2, ChronoUnit.DAYS));
+        r.getQuotes().add(q);
+        return q;
+    }
+
+    private static void quoteClass(Quote q, RfqClass rc, String network, BenefitSpec b, List<Hospital> hs,
+                                   Integer emp, Integer sp, Integer ch, Integer sr) {
+        QuoteClass qc = new QuoteClass();
+        qc.setQuote(q);
+        qc.setRfqClass(rc);
+        qc.setNetworkName(network);
+        qc.setBenefits(b);
+        qc.setHospitals(new LinkedHashSet<>(hs));
+        qc.setRateEmployee(bd(emp));
+        qc.setRateSpouse(bd(sp));
+        qc.setRateChild(bd(ch));
+        qc.setRateSenior(bd(sr));
+        q.getClasses().add(qc);
+    }
+
+    private static BigDecimal bd(Integer v) {
+        return v == null ? null : BigDecimal.valueOf(v);
+    }
+}

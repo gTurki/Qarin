@@ -1,0 +1,67 @@
+package com.example.qarin.web;
+
+import com.example.qarin.dto.AiDtos.PriceSuggestion;
+import com.example.qarin.dto.QuoteDtos.QuoteDto;
+import com.example.qarin.dto.QuoteDtos.QuoteRequest;
+import com.example.qarin.dto.RfqDtos.RfqDto;
+import com.example.qarin.service.AiService;
+import com.example.qarin.service.QuoteService;
+import jakarta.validation.Valid;
+import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.util.List;
+import java.util.Map;
+
+@RestController
+@RequestMapping("/api/insurer")
+public class InsurerController {
+    private final QuoteService quotes;
+    private final AiService ai;
+
+    public InsurerController(QuoteService quotes, AiService ai) {
+        this.quotes = quotes;
+        this.ai = ai;
+    }
+
+    @GetMapping("/rfqs")
+    public List<RfqDto> marketplace() {
+        return quotes.marketplace(Me.get());
+    }
+
+    @GetMapping("/rfqs/{id}")
+    public RfqDto rfq(@PathVariable Long id) {
+        return quotes.rfq(Me.get(), id);
+    }
+
+    @GetMapping("/rfqs/{id}/quote")
+    public QuoteDto myQuote(@PathVariable Long id) {
+        return quotes.myQuoteFor(Me.get(), id);
+    }
+
+    @PostMapping("/rfqs/{id}/quote")
+    public QuoteDto submit(@PathVariable Long id, @Valid @RequestBody QuoteRequest req) {
+        return quotes.submit(Me.get(), id, req);
+    }
+
+    @PostMapping("/rfqs/{id}/withdraw")
+    public QuoteDto withdraw(@PathVariable Long id) {
+        return quotes.withdraw(Me.get(), id);
+    }
+
+    @GetMapping("/rfqs/{id}/price-suggestion")
+    public PriceSuggestion suggest(@PathVariable Long id) {
+        return ai.suggestPrice(Me.get(), id);
+    }
+
+    @PostMapping(value = "/extract", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public Map<String, Object> extract(@RequestParam("file") MultipartFile file) {
+        return ai.extract(file);
+    }
+
+    @GetMapping("/quotes")
+    public List<QuoteDto> myQuotes() {
+        return quotes.myQuotes(Me.get());
+    }
+}
