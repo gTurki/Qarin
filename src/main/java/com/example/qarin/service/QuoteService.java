@@ -96,6 +96,7 @@ public class QuoteService {
         q.setSubmittedAt(Instant.now());
         q.setRfqRevision(r.getRevision());
         q.setMembersAtSubmit(Mappers.members(r));
+        q.setNegotiationRequested(false);
         if (q.getId() != null) {
             quotes.saveAndFlush(q);
         }

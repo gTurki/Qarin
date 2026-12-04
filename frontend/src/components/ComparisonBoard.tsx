@@ -100,6 +100,8 @@ export function ComparisonBoard({
   pickNote = "نبلّغ الشركة بعد ما تأكدون.",
   actions,
   pageLabel = "ص",
+  onNegotiate,
+  negotiated = {},
 }: {
   title?: string;
   sub?: ReactNode;
@@ -118,11 +120,15 @@ export function ComparisonBoard({
   pickNote?: string;
   actions?: ReactNode;
   pageLabel?: string;
+  /** Asks one insurer to revisit its offer. */
+  onNegotiate?: (offerId: string, note: string) => Promise<void>;
+  negotiated?: Record<string, boolean>;
 }) {
   const [active, setActive] = useState(0);
+  const all = active === -1;
   const [pending, setPending] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const cls = classes[Math.min(active, classes.length - 1)];
+  const cls = classes[Math.min(Math.max(active, 0), classes.length - 1)];
   if (!cls) return null;
   const picked = cls.pickedOfferId ?? null;
   const pendingOffer = offers.find((o) => o.id === pending);
@@ -147,6 +153,12 @@ export function ComparisonBoard({
           <div className="mt-1.5 text-base text-muted">{sub}</div>
         </div>
         <div role="tablist" className="no-print flex flex-wrap gap-1.5 rounded-[10px] border border-line bg-white p-1">
+          {classes.length > 1 && (
+            <button type="button" onClick={() => { setActive(-1); setPending(null); }}
+              className={cx("rounded-lg px-4 py-2 text-[15px]", all ? "bg-ink font-bold text-white" : "font-semibold text-ink hover:bg-canvas")}>
+              كل الفئات · {classes.reduce((s, c) => s + c.members, 0)}
+            </button>
+          )}
           {classes.map((c, i) => (
             <button key={c.key} type="button" onClick={() => { setActive(i); setPending(null); }}
               className={cx("rounded-lg px-4 py-2 text-[15px]", i === active ? "bg-brand font-bold text-white" : "text-muted hover:bg-canvas")}>
@@ -165,6 +177,9 @@ export function ComparisonBoard({
         </div>
       )}
 
+      {all && <AllClasses offers={offers} classes={classes} onOpen={(i) => setActive(i)} onNegotiate={onNegotiate} negotiated={negotiated} />}
+
+      {!all && (<>
       {/* Offer cards for the active class */}
       <section className="grid gap-4" style={{ gridTemplateColumns: `repeat(${Math.min(offers.length, 4)}, minmax(0, 1fr))` }}>
         {offers.map((o) => {
@@ -201,6 +216,7 @@ export function ComparisonBoard({
                     {isPending ? "✓ محدد، أكّدوا تحت" : "اختيار هذا العرض"}
                   </button>
                 ) : null}
+                {onNegotiate && <NegotiateButton name={o.name} done={!!negotiated[o.id]} onSend={(note) => onNegotiate(o.id, note)} />}
               </div>
             </div>
           );
@@ -311,10 +327,130 @@ export function ComparisonBoard({
         </div>
       )}
 
+      </>)}
+
       <div className="no-print flex flex-wrap justify-end gap-3">
         {actions}
         <Button variant="secondary" onClick={() => window.print()}><Printer size={16} /> تصدير التقرير</Button>
       </div>
+    </>
+  );
+}
+
+/** "طلب مفاوضة": a short note to one insurer asking it to revisit its offer. */
+function NegotiateButton({ name, done, onSend }: { name: string; done: boolean; onSend: (note: string) => Promise<void> }) {
+  const [open, setOpen] = useState(false);
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  if (done) return <div className="mt-2 rounded-lg bg-up-bg px-3 py-2 text-center text-sm font-semibold text-up">✓ طلبتم مفاوضة · بانتظار رد {name}</div>;
+  if (!open) {
+    return (
+      <button type="button" onClick={() => setOpen(true)} className="mt-2 w-full rounded-lg px-3 py-2 text-sm font-semibold text-up hover:bg-up-bg">
+        طلب مفاوضة
+      </button>
+    );
+  }
+  return (
+    <div className="mt-2 flex flex-col gap-2 rounded-lg border border-[#A9BEF5] bg-[#F5F8FF] p-2.5">
+      <textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder="مثال: نطلب تخفيض السعر أو إضافة مستشفى الحبيب للشبكة"
+        className="w-full rounded-md border border-line-strong bg-white p-2 text-sm outline-none focus:border-ai" />
+      <div className="flex justify-end gap-2">
+        <button className="rounded-md px-3 py-1.5 text-sm text-muted hover:bg-white" onClick={() => setOpen(false)}>إلغاء</button>
+        <button disabled={busy} className="rounded-md bg-ai px-3 py-1.5 text-sm font-bold text-white disabled:opacity-50"
+          onClick={async () => { setBusy(true); try { await onSend(note); setOpen(false); } finally { setBusy(false); } }}>
+          إرسال لـ{name}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** Every class side by side: price per person and fit per offer, plus the whole-policy total. */
+function AllClasses({ offers, classes, onOpen, onNegotiate, negotiated }: {
+  offers: BoardOffer[]; classes: BoardClass[]; onOpen: (i: number) => void;
+  onNegotiate?: (offerId: string, note: string) => Promise<void>; negotiated: Record<string, boolean>;
+}) {
+  const members = classes.reduce((s, c) => s + c.members, 0);
+  const totals = Object.fromEntries(offers.map((o) => {
+    const priced = classes.map((c) => c.prices[o.id]?.classTotal);
+    const complete = priced.every((v) => v != null);
+    const total = priced.reduce<number>((s, v) => s + (v ?? 0), 0);
+    return [o.id, { total, complete, perPerson: members ? total / members : null }];
+  }));
+  const cheapest = offers.filter((o) => totals[o.id].complete).sort((a, b) => totals[a.id].total - totals[b.id].total)[0]?.id;
+  const pickedBy = (o: BoardOffer) => classes.filter((c) => c.pickedOfferId === o.id).map((c) => c.label);
+
+  return (
+    <>
+      <section className="grid gap-4" style={{ gridTemplateColumns: `repeat(${Math.min(offers.length, 4)}, minmax(0, 1fr))` }}>
+        {offers.map((o) => {
+          const t = totals[o.id];
+          const picks = pickedBy(o);
+          return (
+            <div key={o.id} className={cx("flex flex-col gap-2 rounded-[14px] border-2 bg-white p-5", o.id === cheapest ? "border-mint-line" : o.danger ? "border-red-200" : "border-line")}>
+              <div className="flex flex-wrap gap-1">
+                {o.id === cheapest && <span className="rounded-full bg-ok-bg px-2.5 py-0.5 text-xs font-semibold text-ok">الأقل للوثيقة كاملة</span>}
+                {o.tags.filter((x) => x.tone === "red").map((x) => <span key={x.label} className="rounded-full bg-down-bg px-2.5 py-0.5 text-xs font-semibold text-down">{x.label}</span>)}
+              </div>
+              <div className="text-lg font-bold">{o.name}</div>
+              <div className="text-[28px] font-bold leading-none">{money(Math.round(t.total))}</div>
+              <div className="text-[13px] text-muted">ريال لكل الفئات ({members} عضو) · بدون ضريبة{!t.complete && " · ما سعّر كل الفئات"}</div>
+              <div className="text-sm text-ink-soft">متوسط الشخص {money(t.perPerson == null ? null : Math.round(t.perPerson))} ريال</div>
+              <div className="mt-auto pt-2 text-sm">
+                {picks.length ? <span className="font-semibold text-brand">✓ مختار لفئة {picks.join("، ")}</span> : <span className="text-muted">ما اخترتوه لأي فئة</span>}
+                {onNegotiate && <NegotiateButton name={o.name} done={!!negotiated[o.id]} onSend={(note) => onNegotiate(o.id, note)} />}
+              </div>
+            </div>
+          );
+        })}
+      </section>
+
+      <Card className="overflow-x-auto p-0">
+        <table className="w-full min-w-[760px] text-[15px]">
+          <thead>
+            <tr className="border-b border-line bg-canvas text-right">
+              <th className="w-56 px-4 py-3 font-semibold text-ink-soft">الفئة · الأعضاء</th>
+              {offers.map((o) => <th key={o.id} className="px-4 py-3 font-bold">{o.name}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {classes.map((c, i) => {
+              const vals = offers.map((o) => c.prices[o.id]?.perPerson).filter((v): v is number => v != null);
+              const min = vals.length ? Math.min(...vals) : null;
+              return (
+                <tr key={c.key} className="border-b border-divider align-top">
+                  <td className="px-4 py-3">
+                    <button className="font-bold text-brand hover:underline" onClick={() => onOpen(i)}>{c.label}</button>
+                    <div className="text-[13px] text-muted">{c.members} عضو</div>
+                  </td>
+                  {offers.map((o) => {
+                    const p = c.prices[o.id];
+                    const note = c.cardNotes[o.id];
+                    const bad = !!note && note.includes("نقص");
+                    return (
+                      <td key={o.id} className="px-4 py-3">
+                        {p?.perPerson != null ? (
+                          <>
+                            <MarkPill mark={p.perPerson === min ? "ok" : "none"}>{money(Math.round(p.perPerson))} للشخص</MarkPill>
+                            {c.pickedOfferId === o.id && <span className="mr-1.5 text-[13px] font-bold text-brand">✓ مختار</span>}
+                            <div className="mt-1 text-[13px] text-muted">{money(p.classTotal == null ? null : Math.round(p.classTotal))} للفئة</div>
+                            {note && <div className={cx("mt-0.5 text-[13px]", bad ? "font-semibold text-down" : "text-muted")}>{note}</div>}
+                          </>
+                        ) : <span className="text-muted">ما سعّر هذي الفئة</span>}
+                      </td>
+                    );
+                  })}
+                </tr>
+              );
+            })}
+            <tr className="bg-canvas font-bold">
+              <td className="px-4 py-3">الوثيقة كاملة</td>
+              {offers.map((o) => <td key={o.id} className="px-4 py-3">{money(Math.round(totals[o.id].total))} ريال</td>)}
+            </tr>
+          </tbody>
+        </table>
+        <div className="border-t border-line px-4 py-3 text-[13px] text-muted">✓ أقل سعر للشخص في الفئة · اضغطوا اسم الفئة لتفاصيل المنافع والاختيار. تقدرون تختارون شركة مختلفة لكل فئة.</div>
+      </Card>
     </>
   );
 }

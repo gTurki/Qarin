@@ -68,6 +68,9 @@ export interface Rfq {
   policyStart: string | null;
   deadline: string | null;
   notes: string | null;
+  claimsFileName: string | null;
+  claimsFrom: string | null;
+  claimsTo: string | null;
   createdAt: string;
   publishedAt: string | null;
   classes: RfqClass[];
@@ -110,6 +113,43 @@ export interface Quote {
   currentRevision: number;
   currentMembers: number;
   stale: boolean;
+  negotiationRequested: boolean;
+  negotiationNote: string | null;
+}
+
+export interface Profile {
+  id: number;
+  name: string;
+  crNumber: string | null;
+  sector: string | null;
+  city: string | null;
+  foundedOn: string | null;
+  ageMonths: number;
+  requiredClaimsMonths: number;
+  exemptFromThirtyMonths: boolean;
+  complete: boolean;
+}
+
+export interface ClaimsYear {
+  label: string;
+  premium: number;
+  claimsPaid: number;
+  lossRatioPercent: number;
+}
+
+export interface ClaimsSummary {
+  fileName: string;
+  currentInsurer: string;
+  from: string;
+  to: string;
+  months: number;
+  policyStart: string;
+  members: number;
+  claimsPaid: number;
+  premium: number;
+  lossRatioPercent: number;
+  years: ClaimsYear[];
+  extractedByAi: boolean;
 }
 
 export type Severity = "RED" | "ORANGE" | "GREEN";
@@ -174,6 +214,8 @@ export interface QuoteComparison {
   rfqRevision: number;
   membersAtSubmit: number;
   stale: boolean;
+  negotiationRequested: boolean;
+  negotiationNote: string | null;
 }
 
 export interface Comparison {

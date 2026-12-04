@@ -33,16 +33,50 @@ export const homeFor = (role: Role) =>
 export const date = (iso: string | null | undefined) =>
   iso ? new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", { dateStyle: "medium" }).format(new Date(iso)) : "—";
 
+/**
+ * Regulatory floors for the unified health policy: maternity is mandatory (min 15,000), dental min 2,000,
+ * optical min 400, co-pay at most 20%. Clients may ask for more, never less.
+ */
+export const RULES = {
+  maternityMin: 15000,
+  dentalMin: 2000,
+  opticalMin: 400,
+  copayOptions: [0, 5, 10, 15, 20],
+  capOptions: [50, 100, 150, 200, 250, 300],
+  annualLimitOptions: [1000000, 1500000, 2000000, 3000000, 5000000],
+};
+
+/** Pharmacy co-pay and the cover flags are fixed by the unified policy, so they are not asked for. */
 export const emptyBenefits = (): Benefits => ({
   annualLimit: 1000000,
   roomType: "SHARED",
-  dentalLimit: 2000,
-  opticalLimit: 800,
-  maternityLimit: 15000,
+  dentalLimit: RULES.dentalMin,
+  opticalLimit: RULES.opticalMin,
+  maternityLimit: RULES.maternityMin,
   opCopayPercent: 20,
   opCopayCap: 100,
-  pharmacyCopayPercent: 20,
+  pharmacyCopayPercent: null,
   chronicCovered: true,
   preexistingCovered: true,
   worldwideEmergency: false,
 });
+
+/** Benefit keys the comparison no longer shows (fixed by the unified policy). */
+export const hiddenBenefitKeys = new Set(["pharmacyCopayPercent", "chronicCovered", "preexistingCovered", "worldwideEmergency"]);
+
+/** Last year's table of benefits (ToB) per class name, read from the claims file. Hard-coded for the demo. */
+export const lastYearToB = (className: string): Benefits => {
+  const n = className.trim().toUpperCase();
+  const top = n === "VIP" || n.includes("(A)") || n === "A";
+  const mid = n === "B" || n.includes("(B)");
+  return {
+    ...emptyBenefits(),
+    annualLimit: n === "VIP" ? 5000000 : top ? 2000000 : 1000000,
+    roomType: n === "VIP" ? "SUITE" : top ? "PRIVATE" : mid ? "SEMI_PRIVATE" : "SHARED",
+    dentalLimit: n === "VIP" ? 8000 : top ? 5000 : mid ? 3000 : 2000,
+    opticalLimit: n === "VIP" ? 2000 : top ? 1500 : mid ? 800 : 400,
+    maternityLimit: n === "VIP" ? 30000 : top ? 25000 : 15000,
+    opCopayPercent: n === "VIP" ? 0 : top ? 10 : 20,
+    opCopayCap: n === "VIP" ? 0 : top ? 50 : 100,
+  };
+};

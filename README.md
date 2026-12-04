@@ -3,13 +3,13 @@
 منصة موحّدة لطلب عروض التأمين الصحي للشركات. الشركة تحدد المنافع والمستشفيات مرة وحدة، وكل شركات التأمين تسعّر على نفس الطلب بالضبط، فتصير المقارنة عادلة وما فيه مفاجآت بعد التعاقد.
 
 A single request-for-quotation platform for Saudi group medical insurance. Built for the
-Insurance Authority Hackathon 2026 (AI & Data track).
+Insurance Authority Barmajan 2026 (برمجان هيئة التأمين, AI & Data track).
 
 ## What it does
 
 | Role | What they see |
 |---|---|
-| Employer (`CLIENT`) and broker (`BROKER`) | Build one request: classes, benefits, hospitals from a unified list, census. Send it to every insurer. Compare all quotes side by side, with every gap flagged in red. Award. |
+| Employer (`CLIENT`) and broker (`BROKER`) | Company profile once (CR number, founding date). A four-step request: claims-experience PDF (30 months, or since founding for companies under 2.5 years), census from Excel (read-only, classes reorderable), benefits per class within regulatory floors, review. Track the request from the home page. Compare all quotes per class or for all classes, pick per class, ask an insurer to negotiate. Policy performance dashboard. |
 | Insurer (`INSURER`) | Open requests (benefits, hospitals, census). Price per member category, per class. Never sees another insurer's price. Smart price suggestion and PDF extraction hooks. |
 | Regulator (`REGULATOR`) | Market benefit levels, aggregated price per member, compliance per insurer, gaps caught before contract. |
 
@@ -103,6 +103,11 @@ network membership in the demo is invented.
 | GET/POST | `/api/client/rfqs` | client, broker |
 | GET/PUT | `/api/client/rfqs/{id}` | client, broker |
 | POST | `/api/client/rfqs/{id}/publish`, `/close`, `/award/{quoteId}` | client, broker |
+| POST/DELETE | `/api/client/rfqs/{id}/classes/{classId}/pick/{quoteId}`, `/classes/{classId}/pick` | client, broker |
+| POST | `/api/client/rfqs/{id}/quotes/{quoteId}/negotiate` | client, broker |
+| GET/PUT | `/api/client/profile` | client, broker |
+| POST | `/api/client/claims/extract` (multipart PDF) | client, broker |
+| POST/GET | `/api/client/census/check` (multipart xlsx/csv), `/api/client/census/template` | client, broker |
 | GET | `/api/client/rfqs/{id}/comparison`, `/summary` | client, broker |
 | GET | `/api/insurer/rfqs`, `/api/insurer/rfqs/{id}` | insurer |
 | GET/POST | `/api/insurer/rfqs/{id}/quote` | insurer |
@@ -110,3 +115,22 @@ network membership in the demo is invented.
 | POST | `/api/insurer/extract` (multipart PDF) | insurer |
 | GET | `/api/insights/market` | any signed-in user (no prices) |
 | GET | `/api/regulator/overview` | regulator |
+
+## Request rules
+
+- Company data lives in the profile; requests reuse it. A request title is generated from the policy year.
+- Claims experience is mandatory: 30 months for companies older than 2.5 years; younger companies attach claims from their founding date.
+- The policy start date comes from the claims report; offers close one day before it.
+- Member counts come from the Excel census only. After a request is open, a change of more than 10% in members needs a new request.
+- Benefit floors: maternity is mandatory (min SAR 15,000), dental min SAR 2,000, optical min SAR 400, co-pay 0/5/10/15/20% with a per-visit cap of SAR 50 to 300 (locked at 0 with Nil co-pay).
+- The first request is free; later requests carry a symbolic fee (shown, not charged, in the prototype).
+
+## Prototype limits
+
+- Claims-report extraction and last year's table of benefits return fixed demo values. The production agent reads the different claims-report layouts insurers use.
+- The policy performance dashboard shows demo figures for شركة مسار.
+- Demo files: `docs/demo/employees_2026.xlsx` (605 members, 3 planted issues) and `docs/demo/claims_experience_masar.pdf`.
+
+## Future work
+
+- Ready-made benefit packages for establishments (like the packages on Tameeni), so small companies can pick a plan instead of building one.

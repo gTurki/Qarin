@@ -37,6 +37,8 @@ export default function MyQuotes() {
               <div className="flex items-center gap-4">
                 <span className="font-semibold">{money(q.totalPremium)} ريال</span>
                 <Badge tone={statusAr[q.status][1]}>{statusAr[q.status][0]}</Badge>
+                {q.negotiationRequested && <Badge tone="blue">طلب مفاوضة</Badge>}
+                {q.stale && <Badge tone="amber">الطلب تحدّث</Badge>}
               </div>
             </Card>
           </Link>

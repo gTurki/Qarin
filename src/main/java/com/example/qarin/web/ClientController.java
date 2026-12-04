@@ -60,6 +60,14 @@ public class ClientController {
         return rfqs.pick(Me.get(), id, classId, quoteId);
     }
 
+    public record NegotiationRequest(String note) {
+    }
+
+    @PostMapping("/{id}/quotes/{quoteId}/negotiate")
+    public RfqDto negotiate(@PathVariable Long id, @PathVariable Long quoteId, @RequestBody(required = false) NegotiationRequest req) {
+        return rfqs.negotiate(Me.get(), id, quoteId, req == null ? null : req.note());
+    }
+
     @DeleteMapping("/{id}/classes/{classId}/pick")
     public RfqDto unpick(@PathVariable Long id, @PathVariable Long classId) {
         return rfqs.unpick(Me.get(), id, classId);

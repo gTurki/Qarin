@@ -45,7 +45,8 @@ public class ComparisonService {
                 r.quoteId(), r.insurer(), r.totalPremium(), r.vat(), r.totalWithVat(), r.requestedMembers(),
                 r.coveredMembers(), r.perMember(), r.complianceScore(), r.redFlags(), r.orangeFlags(),
                 rankTotal.get(r.quoteId()), rankPerMember.get(r.quoteId()), r.classes(), r.flags(),
-                r.exclusions(), r.notes(), r.awarded(), r.rfqRevision(), r.membersAtSubmit(), r.stale())).sorted(Comparator.comparing(QuoteComparison::rankByPerMember)).toList();
+                r.exclusions(), r.notes(), r.awarded(), r.rfqRevision(), r.membersAtSubmit(), r.stale(),
+                r.negotiationRequested(), r.negotiationNote())).sorted(Comparator.comparing(QuoteComparison::rankByPerMember)).toList();
 
         Long cheapestTotal = ranked.stream().min(Comparator.comparing(QuoteComparison::totalPremium)).map(QuoteComparison::quoteId).orElse(null);
         Long cheapestPerMember = ranked.stream().min(Comparator.comparing(QuoteComparison::perMember)).map(QuoteComparison::quoteId).orElse(null);
@@ -160,7 +161,8 @@ public class ComparisonService {
         return new QuoteComparison(q.getId(), Mappers.insurer(q.getInsurer()), total.setScale(2, RoundingMode.HALF_UP),
                 vat, total.add(vat).setScale(2, RoundingMode.HALF_UP), requested, covered, perMember,
                 score, red, orange, 0, 0, classes, flags, q.getExclusions(), q.getNotes(), awarded,
-                q.getRfqRevision(), q.getMembersAtSubmit(), stale);
+                q.getRfqRevision(), q.getMembersAtSubmit(), stale,
+                q.isNegotiationRequested(), q.getNegotiationNote());
     }
 
     static List<BenefitCell> benefits(BenefitSpec want, BenefitSpec got) {

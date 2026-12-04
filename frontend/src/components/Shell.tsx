@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import { BarChart3, Building2, FilePlus2, FileText, Landmark, LogOut, Sparkles } from "lucide-react";
+import { BarChart3, Building2, FileText, Landmark, LogOut } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { roleLabels } from "@/lib/format";
 import { Logo } from "./Logo";
@@ -12,15 +12,11 @@ import { Spinner, cx } from "./ui";
 const links = {
   CLIENT: [
     { href: "/client", label: "طلباتي", icon: FileText },
-    { href: "/client/rfqs/new", label: "طلب جديد", icon: FilePlus2 },
-    { href: "/client/real", label: "عروض حقيقية", icon: Sparkles },
-    { href: "/insights", label: "مؤشرات السوق", icon: BarChart3 },
+    { href: "/insights", label: "مؤشرات وثيقتكم", icon: BarChart3 },
   ],
   BROKER: [
-    { href: "/client", label: "طلبات العملاء", icon: FileText },
-    { href: "/client/rfqs/new", label: "طلب جديد", icon: FilePlus2 },
-    { href: "/client/real", label: "عروض حقيقية", icon: Sparkles },
-    { href: "/insights", label: "مؤشرات السوق", icon: BarChart3 },
+    { href: "/client", label: "طلب العميل", icon: FileText },
+    { href: "/insights", label: "مؤشرات الوثيقة", icon: BarChart3 },
   ],
   INSURER: [
     { href: "/insurer", label: "الطلبات المفتوحة", icon: Building2 },
@@ -68,10 +64,25 @@ export function Shell({ children, ready = true, badge }: { children: ReactNode; 
           {user && (
             <div className="flex items-center gap-3">
               {badge}
-              <div className="text-sm leading-tight">
-                <div className="font-semibold text-ink">{user.companyName ?? user.insurerName ?? "هيئة التأمين"}</div>
-                <div className="text-[13px] text-muted">{user.fullName} · {roleLabels[user.role]}</div>
-              </div>
+              {(() => {
+                const inner = (
+                  <>
+                    <span className="grid h-9 w-9 place-items-center rounded-full bg-mint text-sm font-bold text-brand-dark">
+                      {(user.companyName ?? user.insurerName ?? "ه").trim().charAt(0)}
+                    </span>
+                    <span className="text-sm leading-tight">
+                      <span className="block font-semibold text-ink">{user.companyName ?? user.insurerName ?? "هيئة التأمين"}</span>
+                      <span className="block text-[13px] text-muted">{user.fullName} · {roleLabels[user.role]}</span>
+                    </span>
+                  </>
+                );
+                return user.role === "CLIENT" || user.role === "BROKER" ? (
+                  <Link href="/client/profile" title="ملف الشركة" style={{ color: "inherit" }}
+                    className={cx("flex items-center gap-2 rounded-xl px-2 py-1.5 hover:bg-canvas", pathname === "/client/profile" && "bg-mint")}>
+                    {inner}
+                  </Link>
+                ) : <div className="flex items-center gap-2">{inner}</div>;
+              })()}
               <button onClick={logout} title="تسجيل الخروج" className="rounded-lg p-2 text-muted hover:bg-canvas">
                 <LogOut size={18} />
               </button>
@@ -81,7 +92,7 @@ export function Shell({ children, ready = true, badge }: { children: ReactNode; 
       </header>
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-6 pb-12 pt-8">{ready ? children : <Spinner />}</main>
       <footer className="no-print border-t border-line bg-white py-4 text-center text-xs text-muted">
-        قارن · نموذج أولي لهاكاثون التأمين 2026 · شركات التأمين والعملاء في هذا العرض بيانات تجريبية
+        قارن · برمجان هيئة التأمين 2026 · شركات التأمين والعملاء في هذا العرض بيانات تجريبية
       </footer>
     </div>
   );

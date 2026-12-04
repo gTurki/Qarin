@@ -41,7 +41,7 @@ import java.util.TreeMap;
 @Service
 public class CensusService {
 
-    public enum Relation { EMPLOYEE, SPOUSE, CHILD, OTHER }
+    public enum Relation { EMPLOYEE, SPOUSE, CHILD, PARENT, OTHER }
 
     public record ClassCensus(String name, int employees, int spouses, int children, int seniors, int total) {
     }
@@ -122,10 +122,11 @@ public class CensusService {
             int[] c = census.computeIfAbsent(cls, k -> new int[4]);
             total++;
             if (age > 65) {
-                c[3]++;
                 seniors.add(excelRow);
-            } else {
+            }
+            {
                 switch (rel) {
+                    case PARENT -> c[3]++;
                     case EMPLOYEE -> c[0]++;
                     case SPOUSE -> c[1]++;
                     case CHILD -> c[2]++;
@@ -170,7 +171,7 @@ public class CensusService {
         if (!unknownRelation.isEmpty()) {
             issues.add(new Issue("unknown_relation", "WARN",
                     unknownRelation.size() + " عضو بصلة قرابة غير معروفة",
-                    "اعتبرناهم موظفين مؤقتًا. اكتبوا: موظف، زوج/زوجة، أو ابن/ابنة.", unknownRelation.size(), unknownRelation));
+                    "اعتبرناهم موظفين مؤقتًا. اكتبوا: موظف، زوج/زوجة، ابن/ابنة، أو أب/أم.", unknownRelation.size(), unknownRelation));
         }
         if (!duplicates.isEmpty()) {
             issues.add(new Issue("duplicate_id", "WARN",
@@ -201,6 +202,7 @@ public class CensusService {
         if (s.matches("موظف.*|employee.*|self|principal|e|emp|member")) return Relation.EMPLOYEE;
         if (s.matches("زوج.*|spouse|wife|husband|s")) return Relation.SPOUSE;
         if (s.matches("ابن.*|ابنة.*|بنت.*|طفل.*|child.*|son|daughter|c|kid")) return Relation.CHILD;
+        if (s.matches("أب|اب|أم|ام|والد.*|أب/أم|parent.*|father|mother|p")) return Relation.PARENT;
         return Relation.OTHER;
     }
 

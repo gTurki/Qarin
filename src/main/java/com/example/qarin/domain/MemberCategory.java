@@ -5,7 +5,7 @@ public enum MemberCategory {
     EMPLOYEE("موظف"),
     SPOUSE("زوج/زوجة"),
     CHILD("ابن/ابنة"),
-    SENIOR("كبار السن (+65)");
+    SENIOR("أب/أم");
 
     private final String labelAr;
 

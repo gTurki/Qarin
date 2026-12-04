@@ -29,7 +29,7 @@ export default function Home() {
         </div>
         <div className="mx-auto grid max-w-7xl gap-10 px-4 pb-20 pt-10 md:grid-cols-2 md:items-center">
           <div>
-            <div className="mb-4 inline-block rounded-full bg-white/10 px-3 py-1 text-xs">مسار الذكاء الاصطناعي والبيانات · برمجان التأمين 2026</div>
+            <div className="mb-4 inline-block rounded-full bg-white/10 px-3 py-1 text-xs">مسار الذكاء الاصطناعي والبيانات · برمجان هيئة التأمين 2026</div>
             <h1 className="text-4xl font-bold leading-tight md:text-5xl">
               قارِن عروض التأمين الصحي
               <br />
@@ -99,7 +99,7 @@ export default function Home() {
         </div>
       </section>
 
-      <footer className="py-6 text-center text-xs text-slate-400">قارِن · نموذج أولي لبرمجان التأمين 2026</footer>
+      <footer className="py-6 text-center text-xs text-slate-400">قارِن · نموذج أولي لبرمجان هيئة التأمين 2026</footer>
     </div>
   );
 }

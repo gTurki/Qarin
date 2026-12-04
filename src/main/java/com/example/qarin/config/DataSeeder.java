@@ -134,6 +134,7 @@ public class DataSeeder implements ApplicationRunner {
         rfqs.save(old);
         old.setAwardedQuote(o1);
 
+        backfillQuoteCensus();
         log.info("Seed complete. Demo password for every account: {}", DEMO_PASSWORD);
     }
 
@@ -284,6 +285,17 @@ public class DataSeeder implements ApplicationRunner {
         for (Rfq r : rfqs.findAll()) {
             int members = com.example.qarin.service.Mappers.members(r);
             r.getQuotes().stream().filter(q -> q.getMembersAtSubmit() == 0).forEach(q -> q.setMembersAtSubmit(members));
+            // Demo claims history (30 months) for requests created before claims were required.
+            if (r.getClaimsFileName() == null) {
+                r.setClaimsFileName("claims_experience_2024-2026.pdf");
+                r.setClaimsFrom(java.time.LocalDate.of(2024, 6, 1));
+                r.setClaimsTo(java.time.LocalDate.of(2026, 11, 30));
+            }
+        }
+        // Founding dates: Masar is an established company (30-month claims rule), Khaleej is young (exempt).
+        for (ClientCompany c : companies.findAll()) {
+            if (c.getFoundedOn() != null) continue;
+            c.setFoundedOn(c.getName().contains("الخليج") ? java.time.LocalDate.of(2025, 2, 1) : java.time.LocalDate.of(2015, 3, 15));
         }
     }
 }

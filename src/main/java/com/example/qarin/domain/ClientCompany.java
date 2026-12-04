@@ -20,4 +20,6 @@ public class ClientCompany {
     private String crNumber;
     private String sector;
     private String city;
+    /** Founding date: decides how many months of claims history a request must carry. */
+    private java.time.LocalDate foundedOn;
 }

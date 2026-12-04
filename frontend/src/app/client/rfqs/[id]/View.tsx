@@ -6,7 +6,7 @@ import { useParams } from "next/navigation";
 import { Pencil, Send, Sparkles } from "lucide-react";
 import { api, del, post } from "@/lib/api";
 import { useRequireRole } from "@/lib/auth";
-import { date, money, roomLabels } from "@/lib/format";
+import { date, hiddenBenefitKeys, money, roomLabels } from "@/lib/format";
 import type { CellStatus, Comparison, Rfq, Summary } from "@/lib/types";
 import { PageHeader, Shell } from "@/components/Shell";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -151,6 +151,11 @@ export default function RfqPage() {
           )}
         </>}
         pageLabel="ص"
+        negotiated={Object.fromEntries(quotes.map((q) => [String(q.quoteId), q.negotiationRequested]))}
+        onNegotiate={rfq.status === "DRAFT" ? undefined : async (offerId, note) => {
+          await post<Rfq>(`/client/rfqs/${id}/quotes/${offerId}/negotiate`, { note });
+          load();
+        }}
       />
     </Shell>
   );
@@ -196,7 +201,7 @@ function toBoard(data: Comparison) {
     });
     // Network, then hospital by hospital (compared by name, never by network label)
     const requested = rc.hospitals;
-    rows.push({
+    if (requested.length) rows.push({
       label: "الشبكة", required: `${requested.length} مستشفيات مطلوبة`,
       cells: Object.fromEntries(per.map(({ q, c }) => {
         if (!c) return [String(q.quoteId), undefined];
@@ -220,6 +225,7 @@ function toBoard(data: Comparison) {
     // Benefits, field by field
     const first = per.find((p) => p.c)?.c;
     first?.benefits.forEach((b, idx) => {
+      if (hiddenBenefitKeys.has(b.key)) return;
       rows.push({
         label: b.labelAr, required: b.requested === "—" ? "غير محدد" : b.requested,
         cells: Object.fromEntries(per.map(({ q, c }) => {

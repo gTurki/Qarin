@@ -1,14 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, FileCheck2, Plus, Trash2, Upload, X } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Building2, FileCheck2, FileText, History, Lock, Upload } from "lucide-react";
 import { ApiError, api, download, post, put, upload } from "@/lib/api";
-import { useAuth } from "@/lib/auth";
-import { emptyBenefits, money } from "@/lib/format";
-import type { Benefits, CensusResult, Hospital, Rfq, RoomType } from "@/lib/types";
+import { RULES, date, emptyBenefits, lastYearToB, money } from "@/lib/format";
+import type { Benefits, CensusResult, ClaimsSummary, Hospital, Profile, Rfq, RoomType } from "@/lib/types";
 import { PageHeader, Shell } from "./Shell";
-import { AiTag, Alert, Button, Card, Field, Input, SectionTitle, Select, Steps, cx } from "./ui";
+import { AiTag, Alert, Button, Card, Field, Input, SectionTitle, Select, cx } from "./ui";
 
 interface ClassDraft {
   id: number | null;
@@ -25,7 +25,7 @@ const CENSUS = [
   { key: "employees", label: "موظف" },
   { key: "spouses", label: "زوج/زوجة" },
   { key: "children", label: "أطفال" },
-  { key: "seniors", label: "فوق 65" },
+  { key: "seniors", label: "أب/أم" },
 ] as const;
 
 const ROOMS: { value: RoomType; label: string }[] = [
@@ -34,77 +34,121 @@ const ROOMS: { value: RoomType; label: string }[] = [
   { value: "SEMI_PRIVATE", label: "شبه خاصة" },
   { value: "SHARED", label: "مشتركة" },
 ];
-const REGIONS = ["الوسطى", "الشرقية", "الغربية", "الشمالية", "الجنوبية"];
+const STEPS = ["الخبرة التأمينية السابقة", "الموظفين", "المنافع المطلوبة", "مراجعة واعتماد"];
+const FEE = 99;
 
 const members = (c: ClassDraft) => c.employees + c.spouses + c.children + c.seniors;
 const blank = (name: string): ClassDraft => ({ id: null, name, benefits: emptyBenefits(), hospitalIds: [], employees: 0, spouses: 0, children: 0, seniors: 0 });
+const monthsBetween = (from: string, to: string) => {
+  const a = new Date(from), b = new Date(to);
+  b.setDate(b.getDate() + 1);
+  return (b.getFullYear() - a.getFullYear()) * 12 + (b.getMonth() - a.getMonth());
+};
 
-/** Company request entry (team design): company, employees, benefits per class, review. Also edits an open request as a new revision. */
+/** Problems with one class's benefits against the regulatory floors; empty when valid. */
+function benefitProblems(c: ClassDraft): string[] {
+  const b = c.benefits, p: string[] = [];
+  if (!b.annualLimit) p.push("الحد السنوي");
+  if (!b.roomType) p.push("نوع الغرفة");
+  if ((b.dentalLimit ?? 0) < RULES.dentalMin) p.push(`الأسنان (الحد الأدنى ${money(RULES.dentalMin)})`);
+  if ((b.opticalLimit ?? 0) < RULES.opticalMin) p.push(`النظارات (الحد الأدنى ${money(RULES.opticalMin)})`);
+  if ((b.maternityLimit ?? 0) < RULES.maternityMin) p.push(`الولادة (الحد الأدنى ${money(RULES.maternityMin)})`);
+  if (b.opCopayPercent == null || !RULES.copayOptions.includes(b.opCopayPercent)) p.push("نسبة التحمل");
+  if (b.opCopayPercent && !RULES.capOptions.includes(b.opCopayCap ?? -1)) p.push("سقف التحمل");
+  return p;
+}
+
+/** Company request wizard: claims history, employees (from Excel), benefits per class, review. Also edits an open request as a new revision. */
 export function RequestForm({ existing }: { existing?: Rfq }) {
   const router = useRouter();
-  const { user } = useAuth();
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [others, setOthers] = useState(0);
   const [hospitals, setHospitals] = useState<Hospital[]>([]);
-  const [title, setTitle] = useState(existing?.title ?? "تجديد التأمين الطبي للموظفين 2027");
-  const [sector, setSector] = useState(existing?.sector ?? "");
-  const [city, setCity] = useState(existing?.city ?? "الوسطى");
-  const [policyStart, setPolicyStart] = useState(existing?.policyStart ?? "");
-  const [deadline, setDeadline] = useState(existing?.deadline ?? "");
+  const [claims, setClaims] = useState<ClaimsSummary | null>(
+    existing?.claimsFileName && existing.claimsFrom && existing.claimsTo && existing.policyStart
+      ? { fileName: existing.claimsFileName, from: existing.claimsFrom, to: existing.claimsTo, months: monthsBetween(existing.claimsFrom, existing.claimsTo),
+          policyStart: existing.policyStart, currentInsurer: "", members: existing.totalMembers, claimsPaid: 0, premium: 0, lossRatioPercent: 0, years: [], extractedByAi: false }
+      : null,
+  );
   const [classes, setClasses] = useState<ClassDraft[]>(
     existing
       ? existing.classes.map((c) => ({
-          id: c.id, name: c.name, benefits: c.benefits, hospitalIds: c.hospitals.map((h) => h.id),
+          id: c.id, name: c.name, benefits: { ...emptyBenefits(), ...c.benefits }, hospitalIds: c.hospitals.map((h) => h.id),
           employees: c.employees, spouses: c.spouses, children: c.children, seniors: c.seniors,
         }))
-      : [blank("A"), blank("B")],
+      : [],
   );
+  const [step, setStep] = useState(0);
   const [active, setActive] = useState(0);
   const [census, setCensus] = useState<CensusResult | null>(null);
   const [openIssue, setOpenIssue] = useState<string | null>(null);
-  const [reviewing, setReviewing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const fileRef = useRef<HTMLInputElement>(null);
-  const reviewRef = useRef<HTMLDivElement>(null);
+  const censusRef = useRef<HTMLInputElement>(null);
+  const claimsRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    api<Hospital[]>("/hospitals").then(setHospitals).catch((e) => setError(e.message));
-  }, []);
+    api<Profile>("/client/profile").then(setProfile).catch((e) => setError(e.message));
+    api<Hospital[]>("/hospitals").then(setHospitals).catch(() => {});
+    api<Rfq[]>("/client/rfqs").then((rs) => setOthers(rs.filter((r) => r.id !== existing?.id).length)).catch(() => {});
+  }, [existing?.id]);
 
   const isOpen = existing?.status === "OPEN";
   const revision = existing?.revision ?? 1;
   const total = classes.reduce((s, c) => s + members(c), 0);
-  const cls = classes[Math.min(active, classes.length - 1)];
+  const originalTotal = existing?.totalMembers ?? 0;
+  const tooBigChange = isOpen && originalTotal > 0 && Math.abs(total - originalTotal) * 10 > originalTotal;
+  const cls = classes[Math.min(active, Math.max(classes.length - 1, 0))];
   const update = (i: number, patch: Partial<ClassDraft>) => setClasses((cs) => cs.map((c, j) => (j === i ? { ...c, ...patch } : c)));
   const setBenefit = (patch: Partial<Benefits>) => update(active, { benefits: { ...cls.benefits, ...patch } });
 
-  const problems = useMemo(() => {
-    const p: string[] = [];
-    if (!title.trim()) p.push("اكتبوا عنوان الطلب");
-    classes.forEach((c) => {
-      if (!c.name.trim()) p.push("فيه فئة بدون اسم");
-      if (members(c) === 0) p.push(`الفئة ${c.name}: ما فيها أعضاء`);
-      if (c.hospitalIds.length === 0) p.push(`الفئة ${c.name}: اختاروا مستشفى واحد على الأقل`);
-    });
-    return p;
-  }, [title, classes]);
+  // What blocks each step, in order. "Next" stays disabled until its step is clear.
+  const blockers = useMemo(() => {
+    const required = profile?.requiredClaimsMonths ?? 30;
+    return [
+      [
+        ...(!profile?.complete ? ["أكملوا ملف الشركة (السجل التجاري، القطاع، المنطقة، تاريخ التأسيس)"] : []),
+        ...(!claims ? ["أرفقوا تقرير المطالبات السابقة (PDF)"] : []),
+        ...(claims && claims.months < required ? [`تقرير المطالبات يغطي ${claims.months} شهر، والمطلوب ${required} شهر`] : []),
+      ],
+      [
+        ...(classes.length === 0 ? ["ارفعوا ملف الموظفين (Excel)"] : []),
+        ...(classes.length > 0 && total === 0 ? ["ملف الموظفين ما فيه أعضاء"] : []),
+        ...(tooBigChange ? [`عدد الأعضاء تغيّر من ${originalTotal} إلى ${total} (أكثر من 10%). هذا يحتاج طلب جديد`] : []),
+      ],
+      classes.flatMap((c) => benefitProblems(c).map((p) => `فئة ${c.name}: ${p}`)),
+    ];
+  }, [profile, claims, classes, total, tooBigChange, originalTotal]);
+  const firstBlocked = blockers.findIndex((b) => b.length > 0);
+  const canReach = (i: number) => firstBlocked === -1 || i <= firstBlocked;
 
-  const step = !title.trim() ? 0 : total === 0 ? 1 : classes.some((c) => c.hospitalIds.length === 0) ? 2 : 3;
+  async function onClaims(file: File) {
+    setError(null);
+    setBusy(true);
+    try {
+      setClaims(await upload<ClaimsSummary>("/client/claims/extract", file));
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : "تعذّر قراءة الملف");
+    } finally {
+      setBusy(false);
+      if (claimsRef.current) claimsRef.current.value = "";
+    }
+  }
 
-  async function onFile(file: File) {
+  async function onCensus(file: File) {
     setError(null);
     setBusy(true);
     try {
       const res = await upload<CensusResult>("/client/census/check", file);
       setCensus(res);
-      // Merge the uploaded census into classes by name, keeping benefits already entered.
       setClasses((cs) => {
         const byName = new Map(cs.map((c) => [c.name.trim().toLowerCase(), c]));
         const next = res.classes.map((u) => {
           const prev = byName.get(u.name.trim().toLowerCase());
           return { ...(prev ?? blank(u.name)), name: u.name, employees: u.employees, spouses: u.spouses, children: u.children, seniors: u.seniors };
         });
-        // Classes the insurers already priced cannot disappear: keep them with zero members.
-        const kept = cs.filter((c) => c.id != null && !next.some((n) => n.id === c.id));
+        // Classes insurers already priced cannot disappear: keep them with zero members.
+        const kept = cs.filter((c) => c.id != null && !next.some((n) => n.id === c.id)).map((c) => ({ ...c, employees: 0, spouses: 0, children: 0, seniors: 0 }));
         return [...next, ...kept];
       });
       setActive(0);
@@ -112,21 +156,26 @@ export function RequestForm({ existing }: { existing?: Rfq }) {
       setError(e instanceof ApiError ? e.message : "تعذّر رفع الملف");
     } finally {
       setBusy(false);
-      if (fileRef.current) fileRef.current.value = "";
+      if (censusRef.current) censusRef.current.value = "";
     }
+  }
+
+  function move(i: number, d: -1 | 1) {
+    const j = i + d;
+    if (j < 0 || j >= classes.length) return;
+    const next = [...classes];
+    [next[i], next[j]] = [next[j], next[i]];
+    setClasses(next);
   }
 
   async function save(publish: boolean) {
     setError(null);
-    if (publish && problems.length) {
-      setReviewing(true);
-      return;
-    }
     setBusy(true);
     const body = {
-      title, sector, city, policyStart: policyStart || null, deadline: deadline || null, notes: existing?.notes ?? null,
+      title: existing?.title ?? null, policyStart: claims?.policyStart ?? null, deadline: null, notes: existing?.notes ?? null,
+      claimsFileName: claims?.fileName ?? null, claimsFrom: claims?.from ?? null, claimsTo: claims?.to ?? null,
       classes: classes.map((c) => ({
-        id: c.id, name: c.name, benefits: c.benefits, hospitalIds: c.hospitalIds,
+        id: c.id, name: c.name, benefits: { ...c.benefits, opCopayCap: c.benefits.opCopayPercent ? c.benefits.opCopayCap : 0 }, hospitalIds: c.hospitalIds,
         employees: c.employees, spouses: c.spouses, children: c.children, seniors: c.seniors,
       })),
     };
@@ -145,332 +194,374 @@ export function RequestForm({ existing }: { existing?: Rfq }) {
     }
   }
 
-  function review() {
-    setReviewing(true);
-    setTimeout(() => reviewRef.current?.scrollIntoView({ behavior: "smooth" }), 50);
-  }
-
-  const statusChip = (
-    <span className="rounded-full bg-mint px-3 py-1.5 text-[13px] font-semibold text-brand-dark">
-      {existing ? (existing.status === "DRAFT" ? "مسودة" : "مفتوح للتسعير") : "مسودة"} · نسخة {revision}
-    </span>
-  );
+  const go = (i: number) => { if (canReach(i)) { setStep(i); setError(null); window.scrollTo({ top: 0, behavior: "smooth" }); } };
 
   return (
-    <Shell badge={statusChip}>
+    <Shell badge={<span className="rounded-full bg-mint px-3 py-1.5 text-[13px] font-semibold text-brand-dark">{existing?.status === "OPEN" ? "مفتوح للتسعير" : "مسودة"} · نسخة {revision}</span>}>
       <PageHeader
-        title={existing ? (isOpen ? "تعديل الطلب" : existing.title) : "طلب تأمين طبي جديد"}
-        sub={isOpen
-          ? "أي تعديل هنا يطلّع نسخة جديدة من الطلب، وينبَّه كل شركات التأمين."
-          : "عبّوا بيانات الموظفين والمنافع المطلوبة لكل فئة. بعد الاعتماد يوصل الطلب لشركات التأمين بنفس الصيغة."}
+        title={existing ? (isOpen ? "تعديل الطلب" : "إكمال الطلب") : "طلب تأمين طبي جديد"}
+        sub={isOpen ? "أي تعديل يطلّع نسخة جديدة من الطلب وينبَّه كل شركات التأمين." : "أربع خطوات، وبعدها يوصل طلبكم لكل شركات التأمين بنفس الصيغة."}
       />
-      <Steps steps={["بيانات الشركة", "الموظفين", "المنافع المطلوبة", "مراجعة واعتماد"]} current={reviewing ? 3 : step} />
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <StepNav current={step} canReach={canReach} onGo={go} />
+        <span className="text-[13px] text-muted">الحقول المعلّمة بـ * إلزامية</span>
+      </div>
       {error && <Alert>{error}</Alert>}
 
-      {/* 1. Company */}
-      <Card>
-        <SectionTitle n={1}>بيانات الشركة</SectionTitle>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Field label="اسم الشركة"><Input value={existing?.companyName ?? user?.companyName ?? ""} disabled /></Field>
-          <Field label="القطاع"><Input value={sector} placeholder="مثال: مقاولات" onChange={(e) => setSector(e.target.value)} /></Field>
-          <Field label="المنطقة">
-            <Select value={city} onChange={(e) => setCity(e.target.value)}>
-              {[city, ...REGIONS.filter((r) => r !== city)].filter(Boolean).map((r) => <option key={r}>{r}</option>)}
-            </Select>
-          </Field>
-          <Field label="عنوان الطلب"><Input value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
-          <Field label="بداية الوثيقة"><Input type="date" value={policyStart} onChange={(e) => setPolicyStart(e.target.value)} /></Field>
-          <Field label="آخر موعد لاستقبال العروض"><Input type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} /></Field>
-        </div>
-      </Card>
-
-      {/* 2. Employees */}
-      <Card className="flex flex-col gap-4">
-        <SectionTitle
-          n={2}
-          aside={<button type="button" className="text-sm font-semibold text-brand hover:text-brand-dark" onClick={() => download("/client/census/template", "قالب_الأعضاء.xlsx").catch((e) => setError(e.message))}>تحميل قالب Excel</button>}
-        >
-          الموظفين
-        </SectionTitle>
-
-        <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} />
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-dashed border-mint-line bg-mint-soft p-5">
-          <div className="flex items-center gap-3">
-            {census ? <FileCheck2 size={28} className="text-brand" /> : <Upload size={28} className="text-brand" />}
-            {census ? (
-              <div>
-                <div className="font-semibold" dir="ltr">{census.fileName}</div>
-                <div className="text-[13px] text-muted">تم الرفع · {census.total} عضو · الأسماء ما تظهر لشركات التأمين</div>
-                {census.issues.length > 0 && <div className="mt-0.5 text-[13px] font-semibold text-note-strong">{census.issues.length} ملاحظات تحتاج مراجعة قبل الاعتماد</div>}
+      {/* Step 1: claims history (company data comes from the profile) */}
+      {step === 0 && (
+        <>
+          <Card>
+            <SectionTitle aside={<Link href="/client/profile" className="text-sm font-semibold">تعديل ملف الشركة</Link>}>بيانات الشركة</SectionTitle>
+            {profile ? (
+              <div className="grid gap-3 sm:grid-cols-5">
+                <Info label="الشركة" value={profile.name} />
+                <Info label="السجل التجاري" value={profile.crNumber ?? "—"} ltr />
+                <Info label="القطاع" value={profile.sector ?? "—"} />
+                <Info label="المنطقة" value={profile.city ?? "—"} />
+                <Info label="تاريخ التأسيس" value={date(profile.foundedOn)} />
               </div>
-            ) : (
-              <div>
-                <div className="font-semibold">ارفعوا ملف الموظفين (Excel)</div>
-                <div className="text-[13px] text-muted">الفئة، صلة القرابة، تاريخ الميلاد. المنصة تحسب الأعداد وتفحص الملف. أو عبّوا الجدول يدويًا.</div>
+            ) : <div className="text-muted">جاري التحميل…</div>}
+            {profile && !profile.complete && <div className="mt-3"><Alert tone="amber">ملف الشركة ناقص. <Link href="/client/profile" className="font-bold">أكملوه من هنا</Link> قبل إرسال الطلب.</Alert></div>}
+          </Card>
+
+          <Card className="flex flex-col gap-4">
+            <SectionTitle aside={<AiTag label="قراءة تلقائية" />}>تقرير المطالبات السابقة (Claims Experience) *</SectionTitle>
+            <p className="text-[15px] leading-7 text-ink-soft">
+              {profile?.exemptFromThirtyMonths
+                ? <>عمر شركتكم أقل من سنتين ونص، فأنتم <b>معفيين من شرط الـ30 شهر</b>: أرفقوا المطالبات من تاريخ التأسيس لليوم ({profile.requiredClaimsMonths} شهر تقريبًا).</>
+                : <>ارفعوا تقرير المطالبات لآخر <b>30 شهر</b> من شركة التأمين الحالية. الوكيل الذكي يقرأ صيغ التقارير المختلفة، ويطلّع منها فترة التغطية وتاريخ بداية الوثيقة الجديدة وجدول منافعكم الحالي.</>}
+            </p>
+            <input ref={claimsRef} type="file" accept="application/pdf" className="hidden" onChange={(e) => e.target.files?.[0] && onClaims(e.target.files[0])} />
+            <UploadBox
+              done={!!claims}
+              icon={claims ? <FileCheck2 size={28} className="text-brand" /> : <FileText size={28} className="text-brand" />}
+              title={claims ? <span dir="ltr">{claims.fileName}</span> : "ارفعوا تقرير المطالبات (PDF)"}
+              sub={claims ? `يغطي ${claims.months} شهر · من ${date(claims.from)} إلى ${date(claims.to)}` : "تقرير الخبرة التأمينية من شركة التأمين الحالية"}
+              action={<Button variant="outline" disabled={busy} onClick={() => claimsRef.current?.click()}>{claims ? "استبدال الملف" : "رفع التقرير"}</Button>}
+            />
+            {claims && (
+              <div className="grid gap-3 sm:grid-cols-4">
+                <Info label="بداية الوثيقة الجديدة" value={date(claims.policyStart)} note="مستخرج من التقرير" strong />
+                <Info label="فترة المطالبات" value={`${claims.months} شهر`} note={claims.months >= (profile?.requiredClaimsMonths ?? 30) ? "✓ تغطي المطلوب" : "أقل من المطلوب"} />
+                {claims.currentInsurer && <Info label="شركة التأمين الحالية" value={claims.currentInsurer} />}
+                {claims.lossRatioPercent > 0 && <Info label="نسبة الخسارة (آخر سنة)" value={`${claims.lossRatioPercent}%`} note={<Link href="/insights">تفاصيل أداء الوثيقة</Link>} />}
               </div>
             )}
-          </div>
-          <Button variant="outline" disabled={busy} onClick={() => fileRef.current?.click()}>{census ? "استبدال الملف" : "رفع الملف"}</Button>
-        </div>
+          </Card>
+        </>
+      )}
 
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[620px] text-[15px]">
-            <thead>
-              <tr className="bg-canvas text-ink-soft">
-                <th className="px-3 py-2.5 text-right font-semibold">الفئة</th>
-                {CENSUS.map((c) => <th key={c.key} className="px-3 py-2.5 font-semibold">{c.label}</th>)}
-                <th className="px-3 py-2.5 font-semibold">الإجمالي</th>
-                <th className="w-10" />
-              </tr>
-            </thead>
-            <tbody className="text-center">
-              {classes.map((c, i) => (
-                <tr key={i} className="border-b border-divider">
-                  <td className="px-3 py-2 text-right">
-                    <input className="w-32 rounded-md border border-transparent bg-transparent px-2 py-1 font-semibold hover:border-line-strong focus:border-brand focus:outline-none" value={c.name} onChange={(e) => update(i, { name: e.target.value })} />
-                  </td>
-                  {CENSUS.map((k) => (
-                    <td key={k.key} className="px-2 py-2">
-                      <input type="number" min={0} dir="ltr" className="w-20 rounded-md border border-line-strong px-2 py-1 text-center" value={c[k.key]} onChange={(e) => update(i, { [k.key]: Math.max(0, Number(e.target.value) || 0) })} />
-                    </td>
+      {/* Step 2: employees, read-only from the Excel file */}
+      {step === 1 && (
+        <Card className="flex flex-col gap-4">
+          <SectionTitle aside={<button type="button" className="text-sm font-semibold text-brand hover:text-brand-dark" onClick={() => download("/client/census/template", "قالب_الأعضاء.xlsx").catch((e) => setError(e.message))}>تحميل قالب Excel</button>}>
+            الموظفين *
+          </SectionTitle>
+          <input ref={censusRef} type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={(e) => e.target.files?.[0] && onCensus(e.target.files[0])} />
+          <UploadBox
+            done={!!census}
+            icon={census ? <FileCheck2 size={28} className="text-brand" /> : <Upload size={28} className="text-brand" />}
+            title={census ? <span dir="ltr">{census.fileName}</span> : classes.length ? "الأعداد الحالية من آخر ملف مرفوع" : "ارفعوا ملف الموظفين (Excel)"}
+            sub={census
+              ? <>تم الرفع · {census.total} عضو · الأسماء ما تظهر لشركات التأمين{census.issues.length > 0 && <b className="mr-1 text-note-strong">· {census.issues.length} ملاحظات</b>}</>
+              : "الفئة، صلة القرابة، تاريخ الميلاد. الأعداد تنحسب من الملف ولا تُعدَّل يدويًا."}
+            action={<Button variant="outline" disabled={busy} onClick={() => censusRef.current?.click()}>{census || classes.length ? "رفع ملف محدّث" : "رفع الملف"}</Button>}
+          />
+
+          {classes.length > 0 && (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[620px] text-[15px]">
+                <thead>
+                  <tr className="bg-canvas text-ink-soft">
+                    <th className="w-20 px-2 py-2.5 font-semibold">الترتيب</th>
+                    <th className="px-3 py-2.5 text-right font-semibold">الفئة</th>
+                    {CENSUS.map((c) => <th key={c.key} className="px-3 py-2.5 font-semibold">{c.label}</th>)}
+                    <th className="px-3 py-2.5 font-semibold">الإجمالي</th>
+                  </tr>
+                </thead>
+                <tbody className="text-center">
+                  {classes.map((c, i) => (
+                    <tr key={c.name + i} className="border-b border-divider">
+                      <td className="px-2 py-2">
+                        <div className="flex justify-center gap-1">
+                          <button aria-label="رفع الفئة" disabled={i === 0} onClick={() => move(i, -1)} className="rounded p-1 text-brand hover:bg-mint disabled:text-line-strong"><ArrowUp size={16} /></button>
+                          <button aria-label="تنزيل الفئة" disabled={i === classes.length - 1} onClick={() => move(i, 1)} className="rounded p-1 text-brand hover:bg-mint disabled:text-line-strong"><ArrowDown size={16} /></button>
+                        </div>
+                      </td>
+                      <td className="px-3 py-2 text-right font-semibold">{c.name}</td>
+                      {CENSUS.map((k) => <td key={k.key} className="px-3 py-2">{c[k.key]}</td>)}
+                      <td className="px-3 py-2 font-bold">{members(c)}</td>
+                    </tr>
                   ))}
-                  <td className="px-3 py-2 font-semibold">{members(c)}</td>
-                  <td>
-                    {c.id == null && classes.length > 1 && (
-                      <button title="حذف الفئة" className="rounded p-1 text-muted hover:bg-down-bg hover:text-down" onClick={() => { setClasses(classes.filter((_, j) => j !== i)); setActive(0); }}>
-                        <Trash2 size={16} />
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-              <tr className="bg-canvas font-bold">
-                <td className="px-3 py-2.5 text-right">المجموع</td>
-                {CENSUS.map((k) => <td key={k.key}>{classes.reduce((s, c) => s + c[k.key], 0)}</td>)}
-                <td>{total}</td>
-                <td />
-              </tr>
-            </tbody>
-          </table>
-          <button className="mt-2 flex items-center gap-1 text-sm font-semibold text-brand" onClick={() => { setClasses([...classes, blank(`فئة ${classes.length + 1}`)]); }}>
-            <Plus size={16} /> إضافة فئة
-          </button>
-        </div>
-
-        {census && census.issues.length > 0 && (
-          <div className="flex flex-col gap-3 rounded-xl border border-note-line bg-note p-4">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 font-bold text-note-text">
-                <AlertTriangle size={20} className="text-note-strong" />
-                فحص الملف: {census.issues.length} ملاحظات
-              </div>
-              <AiTag label="فحص تلقائي" />
+                  <tr className="bg-canvas font-bold">
+                    <td />
+                    <td className="px-3 py-2.5 text-right">المجموع</td>
+                    {CENSUS.map((k) => <td key={k.key}>{classes.reduce((s, c) => s + c[k.key], 0)}</td>)}
+                    <td>{total}</td>
+                  </tr>
+                </tbody>
+              </table>
+              <div className="mt-2 flex items-center gap-1.5 text-[13px] text-muted"><Lock size={13} /> الأعداد مقفلة لأنها من ملف Excel. رتّبوا الفئات بالأسهم، والترتيب ينطبق على المنافع والمقارنة.</div>
             </div>
-            {census.issues.map((iss) => (
-              <div key={iss.key} className="rounded-[10px] border border-[#F3E2BD] bg-white px-3.5 py-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <div className="font-semibold">{iss.titleAr}</div>
-                    <div className="text-[13px] leading-relaxed text-muted">{iss.detailAr}</div>
-                  </div>
-                  <button className="whitespace-nowrap text-sm font-bold text-brand" onClick={() => setOpenIssue(openIssue === iss.key ? null : iss.key)}>
-                    {openIssue === iss.key ? "إخفاء" : `عرض الصفوف (${iss.count})`}
-                  </button>
-                </div>
-                {openIssue === iss.key && (
-                  <div className="mt-2 text-[13px] text-ink-soft" dir="rtl">
-                    صفوف الملف: <span dir="ltr">{iss.rows.slice(0, 40).join("، ")}{iss.rows.length > 40 ? " …" : ""}</span>
-                  </div>
-                )}
-              </div>
-            ))}
-            <div className="text-[13px] text-note-text">صحّحوا الملاحظات في الملف وارفعوه مرة ثانية قبل الاعتماد، عشان كل شركات التأمين تسعّر على بيانات صحيحة.</div>
-          </div>
-        )}
-      </Card>
+          )}
 
-      {/* 3. Benefits per class */}
-      {cls && (
+          {tooBigChange && (
+            <Alert>
+              عدد الأعضاء تغيّر من <b>{originalTotal}</b> إلى <b>{total}</b>، أكثر من 10%. التغيير بهذا الحجم يغيّر المخاطر، فيحتاج{" "}
+              <Link href="/client/rfqs/new" className="font-bold">طلب جديد</Link> بدل تعديل هذا الطلب.
+            </Alert>
+          )}
+          {isOpen && !tooBigChange && census && <Alert tone="amber">التعديل ضمن حد 10% ({originalTotal} ← {total} عضو)، فيطلع نسخة {revision + 1} من نفس الطلب.</Alert>}
+
+          {census && census.issues.length > 0 && (
+            <div className="flex flex-col gap-3 rounded-xl border border-note-line bg-note p-4">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 font-bold text-note-text"><AlertTriangle size={20} className="text-note-strong" /> فحص الملف: {census.issues.length} ملاحظات</div>
+                <AiTag label="فحص تلقائي" />
+              </div>
+              {census.issues.map((iss) => (
+                <div key={iss.key} className="rounded-[10px] border border-[#F3E2BD] bg-white px-3.5 py-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <div className="font-semibold">{iss.titleAr}</div>
+                      <div className="text-[13px] leading-relaxed text-muted">{iss.detailAr}</div>
+                    </div>
+                    <button className="whitespace-nowrap text-sm font-bold text-brand" onClick={() => setOpenIssue(openIssue === iss.key ? null : iss.key)}>
+                      {openIssue === iss.key ? "إخفاء" : `عرض الصفوف (${iss.count})`}
+                    </button>
+                  </div>
+                  {openIssue === iss.key && <div className="mt-2 text-[13px] text-ink-soft">صفوف الملف: <span dir="ltr">{iss.rows.slice(0, 40).join("، ")}{iss.rows.length > 40 ? " …" : ""}</span></div>}
+                </div>
+              ))}
+              <div className="text-[13px] text-note-text">صحّحوا الملاحظات في الملف وارفعوه مرة ثانية، عشان كل شركات التأمين تسعّر على بيانات صحيحة.</div>
+            </div>
+          )}
+        </Card>
+      )}
+
+      {/* Step 3: benefits per class */}
+      {step === 2 && cls && (
         <Card className="flex flex-col gap-5">
           <SectionTitle
-            n={3}
             aside={
               <div role="tablist" className="flex flex-wrap gap-1.5 rounded-[10px] bg-canvas p-1">
                 {classes.map((c, i) => (
-                  <button key={i} type="button" onClick={() => setActive(i)}
-                    className={cx("rounded-lg px-4 py-2", i === active ? "bg-white font-bold text-brand-dark shadow-sm" : "text-muted")}>
-                    {c.name || "—"}
+                  <button key={c.name + i} type="button" onClick={() => setActive(i)}
+                    className={cx("rounded-lg px-4 py-2", i === active ? "bg-white font-bold text-brand-dark shadow-sm" : "text-muted", benefitProblems(c).length > 0 && i !== active && "text-down")}>
+                    {c.name}
                   </button>
                 ))}
               </div>
             }
           >
-            المنافع المطلوبة لكل فئة
+            المنافع المطلوبة · فئة {cls.name}
           </SectionTitle>
 
-          <HospitalChips all={hospitals} selected={cls.hospitalIds} onChange={(ids) => update(active, { hospitalIds: ids })} />
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#A9BEF5] bg-[#F5F8FF] px-4 py-3">
+            <div className="flex items-center gap-2 text-[15px] text-up"><History size={18} /> عندكم جدول منافع السنة الماضية (ToB) من تقرير المطالبات.</div>
+            <div className="flex gap-2">
+              <Button variant="secondary" onClick={() => setBenefit(lastYearToB(cls.name))}>تعبئة هذي الفئة</Button>
+              <Button variant="dark" onClick={() => setClasses(classes.map((c) => ({ ...c, benefits: lastYearToB(c.name) })))}>تعبئة كل الفئات من منافع السنة الماضية</Button>
+            </div>
+          </div>
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <Field label="الغرفة">
+            <Field label="الحد السنوي للعضو *">
+              <Select value={cls.benefits.annualLimit ?? ""} onChange={(e) => setBenefit({ annualLimit: Number(e.target.value) })}>
+                {RULES.annualLimitOptions.map((v) => <option key={v} value={v}>{money(v)} ريال</option>)}
+              </Select>
+            </Field>
+            <Field label="الغرفة *">
               <Select value={cls.benefits.roomType ?? "SHARED"} onChange={(e) => setBenefit({ roomType: e.target.value as RoomType })}>
                 {ROOMS.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
               </Select>
             </Field>
-            <NumField label="الأسنان · حد أدنى (ريال)" value={cls.benefits.dentalLimit} onChange={(v) => setBenefit({ dentalLimit: v })} />
-            <NumField label="النظارات · حد أدنى (ريال)" value={cls.benefits.opticalLimit} onChange={(v) => setBenefit({ opticalLimit: v })} />
-            <div className="flex flex-col gap-1.5">
-              <span className="text-sm font-semibold">الولادة</span>
-              <div className="flex items-center gap-2">
-                <label className={cx("flex items-center gap-1.5 rounded-lg border px-3 py-2.5 text-[15px]", cls.benefits.maternityLimit != null ? "border-brand bg-mint-soft" : "border-line-strong")}>
-                  <input type="checkbox" className="accent-brand" checked={cls.benefits.maternityLimit != null}
-                    onChange={(e) => setBenefit({ maternityLimit: e.target.checked ? 15000 : null })} />
-                  مطلوبة
-                </label>
-                <Input type="number" min={0} dir="ltr" aria-label="حد الولادة" disabled={cls.benefits.maternityLimit == null}
-                  value={cls.benefits.maternityLimit ?? ""} onChange={(e) => setBenefit({ maternityLimit: e.target.value === "" ? 0 : Number(e.target.value) })} />
-              </div>
-            </div>
-            <Field label="نسبة التحمل · حد أقصى">
-              <Select value={cls.benefits.opCopayPercent ?? 0} onChange={(e) => setBenefit({ opCopayPercent: Number(e.target.value) })}>
-                <option value={0}>بدون تحمل (Nil)</option>
-                <option value={10}>10%</option>
-                <option value={20}>20%</option>
-                <option value={30}>30%</option>
+            <MinField label="الولادة (إلزامية) *" min={RULES.maternityMin} value={cls.benefits.maternityLimit} onChange={(v) => setBenefit({ maternityLimit: v })} />
+            <MinField label="الأسنان *" min={RULES.dentalMin} value={cls.benefits.dentalLimit} onChange={(v) => setBenefit({ dentalLimit: v })} />
+            <MinField label="النظارات *" min={RULES.opticalMin} value={cls.benefits.opticalLimit} onChange={(v) => setBenefit({ opticalLimit: v })} />
+            <Field label="نسبة التحمل (حد أقصى 20%) *">
+              <Select value={cls.benefits.opCopayPercent ?? 0} onChange={(e) => {
+                const pct = Number(e.target.value);
+                setBenefit({ opCopayPercent: pct, opCopayCap: pct === 0 ? 0 : RULES.capOptions.includes(cls.benefits.opCopayCap ?? -1) ? cls.benefits.opCopayCap : 100 });
+              }}>
+                {RULES.copayOptions.map((v) => <option key={v} value={v}>{v === 0 ? "بدون تحمل (Nil)" : `${v}%`}</option>)}
               </Select>
             </Field>
-            <NumField label="سقف التحمل للزيارة (ريال)" value={cls.benefits.opCopayCap} onChange={(v) => setBenefit({ opCopayCap: v })} />
-            <NumField label="الحد السنوي للعضو (ريال)" value={cls.benefits.annualLimit} onChange={(v) => setBenefit({ annualLimit: v })} />
-            <NumField label="تحمل الأدوية · حد أقصى (%)" value={cls.benefits.pharmacyCopayPercent} onChange={(v) => setBenefit({ pharmacyCopayPercent: v })} />
+            <Field label="سقف التحمل للزيارة *" hint={cls.benefits.opCopayPercent ? "حد أقصى 300 ريال" : "مقفل لأن التحمل Nil"}>
+              <Select disabled={!cls.benefits.opCopayPercent} value={cls.benefits.opCopayPercent ? cls.benefits.opCopayCap ?? "" : 0}
+                onChange={(e) => setBenefit({ opCopayCap: Number(e.target.value) })}>
+                {!cls.benefits.opCopayPercent && <option value={0}>0 ريال</option>}
+                {cls.benefits.opCopayPercent ? <option value="" disabled>اختاروا السقف</option> : null}
+                {RULES.capOptions.map((v) => <option key={v} value={v}>{v} ريال</option>)}
+              </Select>
+            </Field>
           </div>
-          <div className="flex flex-wrap gap-2">
-            {([["chronicCovered", "الأمراض المزمنة"], ["preexistingCovered", "الأمراض السابقة"], ["worldwideEmergency", "الطوارئ خارج المملكة"]] as const).map(([k, label]) => (
-              <label key={k} className={cx("flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm", cls.benefits[k] ? "border-brand bg-mint-soft" : "border-line-strong bg-white")}>
-                <input type="checkbox" className="accent-brand" checked={!!cls.benefits[k]} onChange={(e) => setBenefit({ [k]: e.target.checked })} />
-                {label}
-              </label>
-            ))}
-            {classes.length > 1 && (
-              <button className="mr-auto text-sm font-semibold text-brand" onClick={() => setClasses(classes.map((c) => ({ ...c, benefits: { ...cls.benefits }, hospitalIds: c.hospitalIds.length ? c.hospitalIds : [...cls.hospitalIds] })))}>
-                نسخ منافع {cls.name} لكل الفئات
-              </button>
-            )}
-          </div>
+
+          <PreferredHospitals all={hospitals} city={profile?.city ?? null} selected={cls.hospitalIds} onChange={(ids) => update(active, { hospitalIds: ids })} />
+
+          {classes.length > 1 && (
+            <button className="self-start text-sm font-semibold text-brand" onClick={() => setClasses(classes.map((c) => ({ ...c, benefits: { ...cls.benefits }, hospitalIds: [...cls.hospitalIds] })))}>
+              نسخ منافع فئة {cls.name} لكل الفئات
+            </button>
+          )}
         </Card>
       )}
 
-      <div className="flex items-start gap-3 rounded-xl border border-note-line bg-ask-bg px-5 py-4">
-        <AlertTriangle size={22} className="mt-0.5 shrink-0 text-note-strong" />
-        <div className="text-sm leading-7 text-note-text">
-          <strong>بعد الاعتماد:</strong> أي تعديل على الموظفين أو المنافع يطلّع نسخة جديدة من الطلب، وينبَّه كل شركات التأمين. والعروض المبنية على نسخة قديمة تنعلّم في المقارنة.
-        </div>
-      </div>
-
-      {/* 4. Review */}
-      {reviewing && (
-        <div ref={reviewRef}>
-          <Card className="flex flex-col gap-4 border-brand">
-            <SectionTitle n={4}>مراجعة واعتماد</SectionTitle>
-            <div className="grid gap-3 sm:grid-cols-4">
-              <Mini label="إجمالي الأعضاء" value={total} />
-              <Mini label="الفئات" value={classes.length} />
-              <Mini label="مستشفيات مطلوبة" value={new Set(classes.flatMap((c) => c.hospitalIds)).size} />
-              <Mini label="آخر موعد" value={deadline || "—"} />
+      {/* Step 4: review */}
+      {step === 3 && (
+        <Card className="flex flex-col gap-4">
+          <SectionTitle>مراجعة واعتماد</SectionTitle>
+          <div className="grid gap-3 sm:grid-cols-4">
+            <Info label="إجمالي الأعضاء" value={String(total)} strong />
+            <Info label="الفئات" value={String(classes.length)} />
+            <Info label="بداية الوثيقة" value={date(claims?.policyStart)} />
+            <Info label="تقرير المطالبات" value={`${claims?.months ?? 0} شهر`} />
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[720px] text-sm">
+              <thead><tr className="bg-canvas text-ink-soft"><th className="px-3 py-2 text-right">الفئة</th><th>الأعضاء</th><th>الحد السنوي</th><th>الغرفة</th><th>الولادة</th><th>الأسنان</th><th>النظارات</th><th>التحمل</th><th>السقف</th><th>مستشفيات مفضّلة</th></tr></thead>
+              <tbody className="text-center">
+                {classes.map((c) => (
+                  <tr key={c.name} className="border-b border-divider">
+                    <td className="px-3 py-2 text-right font-semibold">{c.name}</td>
+                    <td>{members(c)}</td>
+                    <td>{money(c.benefits.annualLimit)}</td>
+                    <td>{ROOMS.find((r) => r.value === c.benefits.roomType)?.label ?? "—"}</td>
+                    <td>{money(c.benefits.maternityLimit)}</td>
+                    <td>{money(c.benefits.dentalLimit)}</td>
+                    <td>{money(c.benefits.opticalLimit)}</td>
+                    <td>{c.benefits.opCopayPercent ? `${c.benefits.opCopayPercent}%` : "Nil"}</td>
+                    <td>{c.benefits.opCopayPercent ? c.benefits.opCopayCap : 0}</td>
+                    <td>{c.hospitalIds.length || "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {census && census.issues.length > 0 && <Alert tone="amber">فيه {census.issues.length} ملاحظات على ملف الموظفين ما انحلّت. تقدرون تعتمدون، بس الأفضل تصححونها أول.</Alert>}
+          {!existing && (
+            <div className="flex items-center justify-between rounded-xl border border-line bg-canvas px-4 py-3 text-[15px]">
+              <span>رسوم الطلب</span>
+              {others === 0
+                ? <b className="text-brand">مجاني · الطلب الأول على قارن</b>
+                : <b>{FEE} ريال رسوم رمزية <span className="text-[13px] font-normal text-muted">(الطلب الأول مجاني، والطلبات اللاحقة برسوم رمزية)</span></b>}
             </div>
-            {classes.map((c) => (
-              <div key={c.name} className="rounded-lg border border-line px-4 py-3 text-sm">
-                <b>{c.name}</b> · {members(c)} عضو · {ROOMS.find((r) => r.value === c.benefits.roomType)?.label ?? "—"} · أسنان {money(c.benefits.dentalLimit)} · نظارات {money(c.benefits.opticalLimit)} · ولادة {c.benefits.maternityLimit != null ? money(c.benefits.maternityLimit) : "غير مطلوبة"} · تحمل {c.benefits.opCopayPercent ?? 0}% · {c.hospitalIds.length} مستشفى
-              </div>
-            ))}
-            {problems.length > 0 ? (
-              <Alert>
-                <div className="mb-1 font-bold">أكملوا هذي قبل الاعتماد:</div>
-                <ul className="list-disc pr-5">{problems.map((p) => <li key={p}>{p}</li>)}</ul>
-              </Alert>
-            ) : census && census.issues.length > 0 ? (
-              <Alert tone="amber">فيه {census.issues.length} ملاحظات على ملف الموظفين ما انحلّت. تقدرون تعتمدون، بس الأفضل تصححونها أول.</Alert>
-            ) : (
-              <Alert tone="green">الطلب مكتمل وجاهز يوصل لكل شركات التأمين بنفس الصيغة.</Alert>
-            )}
-            <div className="flex justify-end">
-              <Button disabled={busy || problems.length > 0} onClick={() => save(true)}>
-                {isOpen ? `اعتماد نسخة ${revision + 1} وإبلاغ شركات التأمين` : "اعتماد وإرسال لكل شركات التأمين"}
-              </Button>
-            </div>
-          </Card>
-        </div>
+          )}
+          <Alert tone="green">
+            {isOpen ? `بعد الاعتماد تطلع نسخة ${revision + 1}، وتنبَّه كل شركات التأمين لتحديث عروضها.` : "بعد الاعتماد يوصل الطلب لكل شركات التأمين المشاركة بنفس الصيغة."}
+            {" "}أي تعديل لاحق على أعداد الأعضاء أكثر من 10% يحتاج طلب جديد.
+          </Alert>
+        </Card>
       )}
 
-      <div className="flex flex-wrap justify-end gap-3">
-        {!isOpen && <Button variant="secondary" disabled={busy} onClick={() => save(false)} className="px-5 py-3">حفظ كمسودة</Button>}
-        <Button disabled={busy} onClick={review} className="px-5 py-3">مراجعة واعتماد الطلب</Button>
+      {/* Footer navigation */}
+      <div className="no-print flex flex-wrap items-center justify-between gap-3">
+        <div>
+          {step > 0 && <Button variant="secondary" onClick={() => go(step - 1)}><ArrowRight size={16} /> السابق</Button>}
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          {step < 3 && blockers[step].length > 0 && <span className="text-sm text-down">{blockers[step][0]}{blockers[step].length > 1 && ` (+${blockers[step].length - 1})`}</span>}
+          {!isOpen && step === 3 && <Button variant="secondary" disabled={busy} onClick={() => save(false)}>حفظ كمسودة</Button>}
+          {step < 3 ? (
+            <Button disabled={blockers[step].length > 0} onClick={() => go(step + 1)}>التالي <ArrowLeft size={16} /></Button>
+          ) : (
+            <Button disabled={busy || firstBlocked !== -1} onClick={() => save(true)} className="px-5">
+              {isOpen ? `اعتماد نسخة ${revision + 1} وإبلاغ شركات التأمين` : "اعتماد وإرسال لكل شركات التأمين"}
+            </Button>
+          )}
+        </div>
       </div>
     </Shell>
   );
 }
 
-function NumField({ label, value, onChange }: { label: string; value: number | null; onChange: (v: number | null) => void }) {
+function StepNav({ current, canReach, onGo }: { current: number; canReach: (i: number) => boolean; onGo: (i: number) => void }) {
   return (
-    <Field label={label}>
-      <Input type="number" min={0} dir="ltr" value={value ?? ""} onChange={(e) => onChange(e.target.value === "" ? null : Number(e.target.value))} />
-    </Field>
+    <ol className="flex flex-wrap gap-2">
+      {STEPS.map((s, i) => (
+        <li key={s}>
+          <button type="button" disabled={!canReach(i)} onClick={() => onGo(i)}
+            className={cx("flex items-center gap-2 rounded-full px-3.5 py-2 text-sm disabled:cursor-not-allowed",
+              i < current && "bg-brand font-semibold text-white",
+              i === current && "border-2 border-brand bg-white py-1.5 font-semibold text-brand-dark",
+              i > current && "border border-line-strong bg-white py-[7px] text-muted")}>
+            <span className={cx("grid h-5 w-5 place-items-center rounded-full text-xs", i < current ? "bg-white/25" : i === current ? "bg-mint" : "bg-canvas")}>{i < current ? "✓" : i + 1}</span>
+            {s}
+          </button>
+        </li>
+      ))}
+    </ol>
   );
 }
 
-function Mini({ label, value }: { label: string; value: string | number }) {
+function UploadBox({ done, icon, title, sub, action }: { done: boolean; icon: ReactNode; title: ReactNode; sub: ReactNode; action: ReactNode }) {
   return (
-    <div className="rounded-lg bg-canvas px-4 py-3">
-      <div className="text-[13px] text-muted">{label}</div>
-      <div className="text-lg font-bold">{value}</div>
+    <div className={cx("flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-dashed p-5", done ? "border-mint-line bg-mint-soft" : "border-line-strong bg-canvas")}>
+      <div className="flex items-center gap-3">
+        {icon}
+        <div>
+          <div className="font-semibold">{title}</div>
+          <div className="text-[13px] text-muted">{sub}</div>
+        </div>
+      </div>
+      {action}
     </div>
   );
 }
 
-/** Requested hospitals as removable chips, with a search box over the unified hospital list. */
-export function HospitalChips({ all, selected, onChange, required, title = "الشبكة: المستشفيات المطلوبة", hint = "شركة التأمين تختار الشبكة اللي تغطي هالمستشفيات، وتأكد كل مستشفى في عرضها." }: {
-  all: Hospital[]; selected: number[]; onChange: (ids: number[]) => void; required?: number[]; title?: string; hint?: string;
-}) {
-  const [q, setQ] = useState("");
-  const byId = new Map(all.map((h) => [h.id, h]));
-  const req = new Set(required ?? []);
-  const matches = q.trim()
-    ? all.filter((h) => !selected.includes(h.id) && (h.nameAr.includes(q) || h.nameEn.toLowerCase().includes(q.toLowerCase()) || h.city.includes(q))).slice(0, 8)
-    : [];
+function Info({ label, value, note, strong, ltr }: { label: string; value: string; note?: ReactNode; strong?: boolean; ltr?: boolean }) {
   return (
-    <div className="flex flex-col gap-2.5">
-      <div className="text-[15px] font-bold">{title}</div>
+    <div className={cx("rounded-lg px-4 py-3", strong ? "bg-brand text-white" : "bg-canvas")}>
+      <div className={cx("text-[13px]", strong ? "text-white/80" : "text-muted")}>{label}</div>
+      <div className="text-lg font-bold" dir={ltr ? "ltr" : undefined} style={ltr ? { textAlign: "right" } : undefined}>{value}</div>
+      {note && <div className={cx("text-[12px]", strong ? "text-white/80" : "text-muted")}>{note}</div>}
+    </div>
+  );
+}
+
+/** A number the client may raise above a regulatory floor but never lower. */
+function MinField({ label, min, value, onChange }: { label: string; min: number; value: number | null; onChange: (v: number | null) => void }) {
+  const low = value == null || value < min;
+  return (
+    <Field label={label} hint={`الحد الأدنى ${money(min)} ريال · تقدرون تزيدون`}>
+      <Input type="number" min={min} step={500} dir="ltr" value={value ?? ""} className={cx(low && "border-red-400 bg-down-bg")}
+        onChange={(e) => onChange(e.target.value === "" ? null : Number(e.target.value))}
+        onBlur={() => low && onChange(min)} />
+    </Field>
+  );
+}
+
+/** Optional preferred hospitals: toggle chips, the company's region first. */
+function PreferredHospitals({ all, city, selected, onChange }: { all: Hospital[]; city: string | null; selected: number[]; onChange: (ids: number[]) => void }) {
+  const [q, setQ] = useState("");
+  const [showAll, setShowAll] = useState(false);
+  const sorted = [...all].sort((a, b) => Number(b.city === city) - Number(a.city === city) || (a.tier ?? 9) - (b.tier ?? 9));
+  const list = sorted.filter((h) => !q.trim() || h.nameAr.includes(q) || h.city.includes(q) || h.nameEn.toLowerCase().includes(q.toLowerCase()));
+  const shown = showAll || q ? list : list.slice(0, 12);
+  const toggle = (id: number) => onChange(selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id]);
+  return (
+    <div className="flex flex-col gap-2.5 rounded-xl border border-line p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <div className="flex items-center gap-2 text-[15px] font-bold"><Building2 size={18} className="text-brand" /> المستشفيات المفضّلة <span className="text-[13px] font-normal text-muted">(اختياري)</span></div>
+          <div className="text-[13px] text-muted">اختاروا المستشفيات اللي تفضّلون تكون في الشبكة. شركات التأمين توضّح أي منها مشمول في عروضها.</div>
+        </div>
+        <Input className="max-w-56" placeholder="بحث…" value={q} onChange={(e) => setQ(e.target.value)} />
+      </div>
       <div className="flex flex-wrap gap-2">
-        {selected.length === 0 && <span className="text-sm text-muted">ما اخترتوا مستشفيات بعد.</span>}
-        {selected.map((id) => {
-          const h = byId.get(id);
+        {shown.map((h) => {
+          const on = selected.includes(h.id);
           return (
-            <span key={id} className={cx("inline-flex items-center gap-2 rounded-full px-3 py-2 text-sm", req.has(id) ? "bg-ok-bg text-ok" : "bg-mint text-brand-dark")}>
-              {req.has(id) && "✓ "}{h ? `${h.nameAr}` : `#${id}`}
-              <button type="button" aria-label="حذف" className="text-base leading-none" onClick={() => onChange(selected.filter((x) => x !== id))}><X size={14} /></button>
-            </span>
+            <button key={h.id} type="button" onClick={() => toggle(h.id)}
+              className={cx("rounded-full border px-3 py-1.5 text-sm", on ? "border-brand bg-mint font-semibold text-brand-dark" : "border-line-strong bg-white text-ink-soft hover:bg-canvas")}>
+              {on && "✓ "}{h.nameAr}
+            </button>
           );
         })}
-        {[...req].filter((id) => !selected.includes(id)).map((id) => (
-          <button key={id} type="button" onClick={() => onChange([...selected, id])}
-            className="inline-flex items-center gap-2 rounded-full bg-down-bg px-3 py-2 text-sm text-down" title="مطلوب من العميل: اضغط للإضافة">
-            ✗ {byId.get(id)?.nameAr ?? id} · مطلوب ومو في قائمتكم
-          </button>
-        ))}
       </div>
-      <div className="relative">
-        <Input placeholder="ابحث عن مستشفى باسمه أو مدينته وأضفه…" value={q} onChange={(e) => setQ(e.target.value)} />
-        {matches.length > 0 && (
-          <div className="absolute inset-x-0 top-full z-10 mt-1 overflow-hidden rounded-lg border border-line bg-white shadow-lg">
-            {matches.map((h) => (
-              <button key={h.id} type="button" className="flex w-full items-center justify-between px-3 py-2 text-right text-sm hover:bg-mint-soft"
-                onClick={() => { onChange([...selected, h.id]); setQ(""); }}>
-                <span>{h.nameAr} <span className="text-xs text-muted" dir="ltr">{h.nameEn}</span></span>
-                <span className="text-xs text-muted">{h.city}</span>
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-      {hint && <div className="text-[13px] text-muted">{hint}</div>}
+      {!q && list.length > 12 && <button className="self-start text-sm font-semibold text-brand" onClick={() => setShowAll(!showAll)}>{showAll ? "عرض أقل" : `عرض كل المستشفيات (${list.length})`}</button>}
     </div>
   );
 }

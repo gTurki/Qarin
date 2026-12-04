@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.Year;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -70,8 +71,16 @@ public class RfqService {
         if (r.getStatus() != RfqStatus.DRAFT && r.getStatus() != RfqStatus.OPEN) {
             throw ApiException.badRequest("لا يمكن تعديل الطلب بعد إغلاقه");
         }
+        int before = Mappers.members(r);
         apply(r, req);
         if (r.getStatus() == RfqStatus.OPEN) {
+            // A change of more than 10% in members is a different risk: it needs a new request, not a revision.
+            int after = Mappers.members(r);
+            if (before > 0 && Math.abs(after - before) * 10 > before) {
+                throw ApiException.badRequest("عدد الأعضاء تغيّر من " + before + " إلى " + after
+                        + " (أكثر من 10%). التعديل بهذا الحجم يحتاج طلب جديد بدل تعديل الطلب الحالي.");
+            }
+            checkReady(r);
             // Insurers see the new revision; quotes priced on an older one are flagged in the comparison.
             r.setRevision(r.getRevision() + 1);
         }
@@ -166,6 +175,20 @@ public class RfqService {
         }
     }
 
+    /** The client asks one insurer to revisit its offer; the insurer sees the note on its pricing page. */
+    @Transactional
+    public RfqDto negotiate(CurrentUser me, Long id, Long quoteId, String note) {
+        Rfq r = owned(me, id);
+        if (r.getStatus() == RfqStatus.DRAFT) {
+            throw ApiException.badRequest("الطلب ليس مفتوحاً للتفاوض");
+        }
+        Quote q = r.getQuotes().stream().filter(x -> x.getId().equals(quoteId)).findFirst()
+                .orElseThrow(() -> ApiException.notFound("العرض"));
+        q.setNegotiationRequested(true);
+        q.setNegotiationNote(note == null || note.isBlank() ? "نطلب مراجعة السعر والمنافع في عرضكم." : note.trim());
+        return Mappers.rfq(r, null, true);
+    }
+
     /** Loads a request and checks it belongs to the caller's company. */
     public Rfq owned(CurrentUser me, Long id) {
         Rfq r = rfqs.findById(id).orElseThrow(() -> ApiException.notFound("الطلب"));
@@ -176,15 +199,23 @@ public class RfqService {
     }
 
     private void publish(Rfq r) {
+        checkReady(r);
         r.setStatus(RfqStatus.OPEN);
         r.setPublishedAt(Instant.now());
     }
 
     private void apply(Rfq r, RfqRequest req) {
-        r.setTitle(req.title());
         r.setPolicyStart(req.policyStart());
-        r.setDeadline(req.deadline());
+        r.setTitle(req.title() != null && !req.title().isBlank() ? req.title().trim()
+                : "تجديد التأمين الطبي " + (req.policyStart() != null ? req.policyStart().getYear() : Year.now().getValue() + 1));
+        // Offers close one day before the policy starts unless a deadline is given.
+        r.setDeadline(req.deadline() != null ? req.deadline() : req.policyStart() != null ? req.policyStart().minusDays(1) : null);
         r.setNotes(req.notes());
+        if (req.claimsFileName() != null) {
+            r.setClaimsFileName(req.claimsFileName());
+            r.setClaimsFrom(req.claimsFrom());
+            r.setClaimsTo(req.claimsTo());
+        }
         if (r.getCompany() != null) {
             if (req.sector() != null && !req.sector().isBlank()) r.getCompany().setSector(req.sector().trim());
             if (req.city() != null && !req.city().isBlank()) r.getCompany().setCity(req.city().trim());
@@ -215,10 +246,8 @@ public class RfqService {
             c.setPosition(pos++);
             c.setName(cr.name());
             c.setBenefits(cr.benefits());
+            // Preferred hospitals are optional: the insurer's network is compared against them when given.
             c.setHospitals(new HashSet<>(hospitals.findAllById(cr.hospitalIds())));
-            if (c.getHospitals().isEmpty()) {
-                throw ApiException.badRequest("اختر مستشفى واحداً على الأقل للفئة " + cr.name());
-            }
             c.setEmployees(cr.employees());
             c.setSpouses(cr.spouses());
             c.setChildren(cr.children());
@@ -230,6 +259,31 @@ public class RfqService {
                 r.getClasses().add(c);
             }
         }
+    }
+
+    /** A request goes to insurers only with a policy start date and enough claims history. */
+    private static void checkReady(Rfq r) {
+        if (r.getPolicyStart() == null) {
+            throw ApiException.badRequest("حدّدوا تاريخ بداية الوثيقة");
+        }
+        if (r.getClaimsFileName() == null || r.getClaimsFrom() == null || r.getClaimsTo() == null) {
+            throw ApiException.badRequest("أرفقوا ملف المطالبات السابقة (Claims Experience)");
+        }
+        long required = requiredClaimsMonths(r.getCompany().getFoundedOn(), LocalDate.now());
+        long covered = java.time.temporal.ChronoUnit.MONTHS.between(r.getClaimsFrom(), r.getClaimsTo().plusDays(1));
+        if (covered < required) {
+            throw ApiException.badRequest("ملف المطالبات يغطي " + covered + " شهر، والمطلوب " + required + " شهر على الأقل");
+        }
+    }
+
+    /**
+     * Companies older than 2.5 years attach 30 months of claims. Younger companies are exempt from the
+     * 30-month rule and attach claims from their founding date to today (allowing one month of lag).
+     */
+    public static long requiredClaimsMonths(LocalDate foundedOn, LocalDate today) {
+        if (foundedOn == null) return 30;
+        long age = java.time.temporal.ChronoUnit.MONTHS.between(foundedOn, today);
+        return age >= 30 ? 30 : Math.max(0, age - 1);
     }
 
     private static String newReference() {

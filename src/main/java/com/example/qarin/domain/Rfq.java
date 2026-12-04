@@ -40,6 +40,11 @@ public class Rfq {
     @Column(nullable = false, columnDefinition = "int default 1")
     private int revision = 1;
 
+    /** Claims-experience file attached by the client, and the period it covers. */
+    private String claimsFileName;
+    private LocalDate claimsFrom;
+    private LocalDate claimsTo;
+
     private LocalDate policyStart;
     private LocalDate deadline;
 

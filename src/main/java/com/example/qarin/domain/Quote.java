@@ -46,6 +46,11 @@ public class Quote {
     @Column(nullable = false, columnDefinition = "int default 0")
     private int membersAtSubmit;
 
+    /** The client asked this insurer to negotiate (cleared when the insurer resubmits). */
+    private boolean negotiationRequested;
+    @Column(length = 1000)
+    private String negotiationNote;
+
     @OneToMany(mappedBy = "quote", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<QuoteClass> classes = new ArrayList<>();
 }

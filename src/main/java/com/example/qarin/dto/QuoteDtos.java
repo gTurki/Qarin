@@ -42,6 +42,7 @@ public final class QuoteDtos {
                            InsurerDto insurer, QuoteStatus status, Integer validityDays,
                            String exclusions, String notes, Instant submittedAt,
                            List<QuoteClassDto> classes, BigDecimal totalPremium,
-                           int rfqRevision, int membersAtSubmit, int currentRevision, int currentMembers, boolean stale) {
+                           int rfqRevision, int membersAtSubmit, int currentRevision, int currentMembers, boolean stale,
+                           boolean negotiationRequested, String negotiationNote) {
     }
 }

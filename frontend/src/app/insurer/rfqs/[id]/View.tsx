@@ -8,7 +8,7 @@ import { useRequireRole } from "@/lib/auth";
 import { date, money, roomLabels } from "@/lib/format";
 import type { Benefits, Hospital, PriceSuggestion, Quote, Rfq, RfqClass } from "@/lib/types";
 import { BenefitEditor } from "@/components/BenefitEditor";
-import { HospitalChips } from "@/components/RequestForm";
+import { HospitalChips } from "@/components/HospitalChips";
 import { PageHeader, Shell } from "@/components/Shell";
 import { StatusBadge } from "@/components/StatusBadge";
 import { AiTag, Alert, Badge, Button, Card, Field, Input, SectionTitle, Spinner, cx } from "@/components/ui";
@@ -18,7 +18,7 @@ const rateRows: { key: RateKey; count: "employees" | "spouses" | "children" | "s
   { key: "rateEmployee", count: "employees", label: "موظف" },
   { key: "rateSpouse", count: "spouses", label: "زوج/زوجة" },
   { key: "rateChild", count: "children", label: "أطفال" },
-  { key: "rateSenior", count: "seniors", label: "فوق 65" },
+  { key: "rateSenior", count: "seniors", label: "أب/أم" },
 ];
 
 interface ClassDraft {
@@ -172,6 +172,12 @@ export default function PriceRfq() {
             {existing.membersAtSubmit > 0 && <> ({existing.membersAtSubmit} عضو)</>}، والطلب الآن {existing.currentMembers} عضو.
             حدّثوا الأسعار وأعيدوا الإرسال عشان ما ينعلّم عرضكم كقديم في مقارنة العميل.
           </div>
+        </div>
+      )}
+      {existing?.negotiationRequested && (
+        <div className="flex items-start gap-3 rounded-xl border border-[#A9BEF5] bg-[#F5F8FF] px-5 py-4 text-up">
+          <span className="rounded-md bg-ai px-2 py-0.5 text-xs font-bold text-white">طلب مفاوضة</span>
+          <div className="leading-7"><strong>{rfq.companyName} طلبت مفاوضة على عرضكم:</strong> {existing.negotiationNote} · حدّثوا العرض وأعيدوا الإرسال للرد.</div>
         </div>
       )}
       {rfq.notes && <Alert tone="blue">ملاحظة العميل: {rfq.notes}</Alert>}

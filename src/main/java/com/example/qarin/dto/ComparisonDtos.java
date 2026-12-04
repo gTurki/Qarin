@@ -37,7 +37,8 @@ public final class ComparisonDtos {
                                   int rankByTotal, int rankByPerMember,
                                   List<ClassComparison> classes, List<Flag> flags,
                                   String exclusions, String notes, boolean awarded,
-                                  int rfqRevision, int membersAtSubmit, boolean stale) {
+                                  int rfqRevision, int membersAtSubmit, boolean stale,
+                                  boolean negotiationRequested, String negotiationNote) {
     }
 
     public record Comparison(RfqDto rfq, List<QuoteComparison> quotes,
