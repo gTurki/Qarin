@@ -224,3 +224,24 @@ export interface Summary {
   source: "MODEL" | "CLAUDE" | "RULES";
   textAr: string;
 }
+
+// ---- Real quotations extracted by the AI module (GET /client/real-offers)
+export type RealCellStatus = "MATCH" | "BETTER" | "WORSE" | "MISSING" | "UNKNOWN" | "NA";
+export interface RealSource { page: number | null; text: string | null }
+export interface RealCell { required: string; offered: string; status: RealCellStatus; source: RealSource | null }
+export interface RealRow { label: string; byOffer: Record<string, RealCell> }
+export interface RealFlag { severity: "RED" | "ORANGE"; className: string | null; messageAr: string }
+export interface RealOfferClass { key: string; rawName: string | null; network: string | null; rates: Record<string, number | null>; classTotal: number | null }
+export interface RealOffer {
+  id: string; file: string; insurer: string; insurerShort: string; quoteRef: string | null; quoteDate: string | null; status: string | null;
+  totalExclVat: number | null; totalInclVat: number | null; perMember: number | null;
+  census: { stale: boolean; offerMembers: number | null; requestMembers: number; messageAr: string };
+  classes: RealOfferClass[]; flags: RealFlag[]; redCount: number; orangeCount: number; compliance: number;
+  cheapest: boolean; recommended: boolean; warnings: string[]; extras: { name: string; note: string | null; page: number | null }[];
+}
+export interface RealClassMatrix { key: string; label: string; members: number; census: Record<string, number>; rows: RealRow[] }
+export interface RealRequest {
+  id: string; companyName: string; sector: string | null; members: number; categories: string[];
+  offers: RealOffer[]; classes: RealClassMatrix[]; headlineAr: string;
+}
+export interface RealOverview { sourceAr: string; requests: RealRequest[] }

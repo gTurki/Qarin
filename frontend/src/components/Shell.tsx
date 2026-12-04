@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import { BarChart3, Building2, FilePlus2, FileText, Landmark, LogOut, ShieldCheck } from "lucide-react";
+import { BarChart3, Building2, FilePlus2, FileText, Landmark, LogOut, ShieldCheck, Sparkles } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { roleLabels } from "@/lib/format";
 import { Logo } from "./Logo";
@@ -13,11 +13,13 @@ const links = {
   CLIENT: [
     { href: "/client", label: "طلباتي", icon: FileText },
     { href: "/client/rfqs/new", label: "طلب جديد", icon: FilePlus2 },
+    { href: "/client/real", label: "عروض حقيقية (AI)", icon: Sparkles },
     { href: "/insights", label: "مؤشرات السوق", icon: BarChart3 },
   ],
   BROKER: [
     { href: "/client", label: "طلبات العملاء", icon: FileText },
     { href: "/client/rfqs/new", label: "طلب جديد", icon: FilePlus2 },
+    { href: "/client/real", label: "عروض حقيقية (AI)", icon: Sparkles },
     { href: "/insights", label: "مؤشرات السوق", icon: BarChart3 },
   ],
   INSURER: [
