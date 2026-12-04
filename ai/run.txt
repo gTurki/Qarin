@@ -1,0 +1,12 @@
+أوامر التشغيل (من داخل مجلد qarin)
+
+1) python -m venv venv
+2) ماك:  source venv/bin/activate      |  ويندوز:  venv\Scripts\activate
+3) pip install anthropic pypdf
+4) ماك:  export ANTHROPIC_API_KEY="sk-ant-..."   |  ويندوز PowerShell:  $env:ANTHROPIC_API_KEY="sk-ant-..."
+5) تشغيل الاستخراج (النتيجة تنحفظ تلقائيًا في output/):
+   python qarin_ai.py quotes/QTN_-_Malath.pdf schema/company_request.example.json
+   python qarin_ai.py quotes/QTN_-_Med_GUlf.pdf schema/company_request.example.json
+   python qarin_ai.py quotes/QTN_-_GIG.pdf schema/company_request.example.json
+
+ملاحظة: كل ملف ياخذ دقيقتين أو أكثر. لا تضغطين Ctrl+C.

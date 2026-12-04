@@ -1,0 +1,94 @@
+{
+  "_schema": "qarin.request.v2",
+  "_rules": [
+    "طلب الشركة. كل تعديل تعتمده الشركة = census_version جديد.",
+    "شركات التأمين تشوف الأعداد المجمّعة بس، بدون أسماء الموظفين.",
+    "أسماء المنافع والفئات بنفس مفاتيح offer.json عشان المقارنة تكون مباشرة.",
+    "المستشفيات تنختار من الدليل الموحد في المنصة وتنحفظ بـhospital_id، عشان المطابقة مع شركات التأمين تكون مباشرة."
+  ],
+  "request_id": null,
+  "census_version": null,
+  "approved_at": null,
+  "company": {
+    "name": null,
+    "sector": null,
+    "region": null
+  },
+  "census": {
+    "total_members": null,
+    "by_class": {
+      "c1": {
+        "employee": null,
+        "spouse": null,
+        "child": null,
+        "senior": null
+      },
+      "c2": {
+        "employee": null,
+        "spouse": null,
+        "child": null,
+        "senior": null
+      },
+      "c3": {
+        "employee": null,
+        "spouse": null,
+        "child": null,
+        "senior": null
+      },
+      "c4": {
+        "employee": null,
+        "spouse": null,
+        "child": null,
+        "senior": null
+      }
+    },
+    "_note": "التوزيع من عرض ملاذ (صفحة 6). للديمو: النسخة 2 تصير 620 عشان يطلع تنبيه البيانات القديمة."
+  },
+  "requirements": {
+    "c1": {
+      "requested_hospitals": [
+        {
+          "hospital_id": null,
+          "hospital": null
+        }
+      ],
+      "dental": {
+        "basic_limit_min": null
+      },
+      "optical": {
+        "limit_min": null
+      },
+      "maternity": {
+        "required": null,
+        "limit_min": null
+      },
+      "deductible": {
+        "outpatient_pct_max": null
+      },
+      "room": null
+    },
+    "c4": {
+      "requested_hospitals": [
+        {
+          "hospital_id": null,
+          "hospital": null
+        }
+      ],
+      "dental": {
+        "basic_limit_min": null
+      },
+      "optical": {
+        "limit_min": null
+      },
+      "maternity": {
+        "required": null,
+        "limit_min": null
+      },
+      "deductible": {
+        "outpatient_pct_max": null
+      },
+      "room": null
+    }
+  },
+  "history": null
+}

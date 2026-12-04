@@ -1,0 +1,110 @@
+{
+  "_schema": "qarin.request.v2",
+  "_rules": [
+    "طلب الشركة. كل تعديل تعتمده الشركة = census_version جديد.",
+    "شركات التأمين تشوف الأعداد المجمّعة بس، بدون أسماء الموظفين.",
+    "أسماء المنافع والفئات بنفس مفاتيح offer.json عشان المقارنة تكون مباشرة.",
+    "المستشفيات تنختار من الدليل الموحد في المنصة وتنحفظ بـhospital_id، عشان المطابقة مع شركات التأمين تكون مباشرة."
+  ],
+  "request_id": "company-demo-002",
+  "census_version": 1,
+  "approved_at": "2026-12-04",
+  "company": {
+    "name": "شركة تجريبية 2",
+    "sector": "صناعة",
+    "region": null
+  },
+  "census": {
+    "total_members": 392,
+    "by_class": {
+      "c1": {
+        "employee": 0,
+        "spouse": 1,
+        "child": 4,
+        "senior": 0
+      },
+      "c2": {
+        "employee": 37,
+        "spouse": 9,
+        "child": 21,
+        "senior": 0
+      },
+      "c3": {
+        "employee": 290,
+        "spouse": 23,
+        "child": 3,
+        "senior": 4
+      }
+    },
+    "_note": "التوزيع من جدول الأعضاء في عرض الاتحاد (صفحة 12)، ويطابقه عرض ملاذ. c1 = الفئة A (الأعلى)، c2 = B، c3 = C. المجموع 5 / 67 / 320 = 392."
+  },
+  "requirements": {
+    "_note": "متطلبات افتراضية للديمو (العرض ما يذكر طلبات العميل). عدّلوها لو عندكم متطلبات حقيقية.",
+    "c1": {
+      "requested_hospitals": [
+        {
+          "hospital_id": "HOSP-0001",
+          "hospital": "Dr. Sulaiman Al Habib Medical Group - Al Rayan (Riyadh)"
+        },
+        {
+          "hospital_id": "HOSP-0002",
+          "hospital": "Mouwasat Hospital (Riyadh)"
+        }
+      ],
+      "dental": {
+        "basic_limit_min": 1200
+      },
+      "optical": {
+        "limit_min": 400
+      },
+      "maternity": {
+        "required": true,
+        "limit_min": 15000
+      },
+      "deductible": {
+        "outpatient_pct_max": 0
+      },
+      "room": "private"
+    },
+    "c2": {
+      "requested_hospitals": [
+        {
+          "hospital_id": "HOSP-0002",
+          "hospital": "Mouwasat Hospital (Riyadh)"
+        }
+      ],
+      "dental": {
+        "basic_limit_min": 1200
+      },
+      "optical": {
+        "limit_min": 400
+      },
+      "maternity": {
+        "required": true,
+        "limit_min": 15000
+      },
+      "deductible": {
+        "outpatient_pct_max": 20
+      },
+      "room": "semi_private"
+    },
+    "c3": {
+      "requested_hospitals": [],
+      "dental": {
+        "basic_limit_min": 1200
+      },
+      "optical": {
+        "limit_min": 400
+      },
+      "maternity": {
+        "required": true,
+        "limit_min": 15000
+      },
+      "deductible": {
+        "outpatient_pct_max": 20
+      },
+      "room": "shared"
+    }
+  },
+  "history": null
+}

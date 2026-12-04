@@ -1,0 +1,670 @@
+{
+  "_schema": "qarin.offer.v2",
+  "_rules": [
+    "كل عرض من شركة تأمين = ملف بهذا الشكل بالضبط، بنفس المفاتيح.",
+    "أي قيمة غير مذكورة في العرض = null. null يعني 'يحتاج تأكيد'، مو 'غير مغطى'.",
+    "'غير مغطى' يكون فقط لما العرض يقولها صراحة: status = not_covered.",
+    "كل قيمة مستخرجة معها source: رقم الصفحة في ملف الـPDF + النص الأصلي.",
+    "الحسابات (الإجمالي، السعر للشخص، إعادة الاحتساب) يسويها الـbackend، مو الـAI."
+  ],
+  "offer_id": null,
+  "census_version": 1,
+  "insurer": {
+    "quote_ref": "158947",
+    "source": {
+      "page": 1,
+      "text": null
+    },
+    "quote_date": "2026-07-15",
+    "currency": "SAR",
+    "commission_included_pct": null,
+    "name": "Malath Cooperative Insurance Company",
+    "status": "indicative"
+  },
+  "terms": {
+    "area_of_cover": {
+      "value": "ksa",
+      "source": {
+        "page": 4,
+        "text": null
+      },
+      "emergency_abroad": true
+    },
+    "payment_terms": {
+      "installments_pct": null,
+      "source": {
+        "page": 9,
+        "text": null
+      },
+      "installment_months": null,
+      "condition": "دفعة واحدة مقدمًا قبل بداية الوثيقة أو حسب الاتفاق"
+    },
+    "cash_claim_submission_days": {
+      "value": 60,
+      "source": {
+        "page": 10,
+        "text": null
+      }
+    },
+    "total_premium_excl_vat": {
+      "value": 616434,
+      "source": {
+        "page": 8,
+        "text": null
+      }
+    },
+    "total_premium_incl_vat": {
+      "value": 709474,
+      "source": {
+        "page": 8,
+        "text": null
+      }
+    }
+  },
+  "census_in_offer": {
+    "total_members": 392,
+    "source": {
+      "page": 7,
+      "text": null
+    },
+    "by_class": {
+      "c1": 5,
+      "c2": 67,
+      "c3": 320
+    }
+  },
+  "rates_per_person": {
+    "class_totals": {
+      "c1": 27192,
+      "c2": 246604,
+      "c3": 342638
+    },
+    "source": {
+      "page": 8,
+      "text": null
+    },
+    "c1": {
+      "employee": 9252,
+      "spouse": 9252,
+      "child": 4485,
+      "child_over_18": null,
+      "senior": null,
+      "other": null
+    },
+    "c2": {
+      "employee": 3286,
+      "spouse": 6224,
+      "child": 3286,
+      "child_over_18": null,
+      "senior": null,
+      "other": null
+    },
+    "c3": {
+      "employee": 853,
+      "spouse": 2767,
+      "child": 853,
+      "child_over_18": null,
+      "senior": 7267,
+      "other": null
+    }
+  },
+  "core_benefits": {
+    "dental": {
+      "c1": {
+        "basic_limit": 1800,
+        "source": {
+          "page": 5,
+          "text": "SAR 1,800"
+        },
+        "basic_copay_pct": 0,
+        "rct_limit": 1200,
+        "rct_copay_pct": 20,
+        "rct_copay_cap": null
+      },
+      "c2": {
+        "basic_limit": 1200,
+        "source": {
+          "page": 5,
+          "text": "SAR 1,200"
+        },
+        "basic_copay_pct": 0,
+        "rct_limit": 800,
+        "rct_copay_pct": 20,
+        "rct_copay_cap": null
+      },
+      "c3": {
+        "basic_limit": 1200,
+        "source": {
+          "page": 5,
+          "text": "SAR 1,200"
+        },
+        "basic_copay_pct": 0,
+        "rct_limit": 800,
+        "rct_copay_pct": 20,
+        "rct_copay_cap": null
+      }
+    },
+    "optical": {
+      "c1": {
+        "limit": 1000,
+        "source": [
+          {
+            "page": 5,
+            "text": "SAR 1,000"
+          },
+          {
+            "page": 15,
+            "text": "Eyeglasses for persons over fourteen (14) years old."
+          }
+        ],
+        "max_age": 14,
+        "copay_pct": null,
+        "copay_cap": null,
+        "conflict": "جدول المنافع يعطي حد بصريات 1000 للمستفيدين بدون تحديد عمر، بينما الاستثناء رقم 23 يستثني النظارات لمن يتجاوز 14 سنة"
+      },
+      "c2": {
+        "limit": 400,
+        "source": [
+          {
+            "page": 5,
+            "text": "SAR 400"
+          },
+          {
+            "page": 15,
+            "text": "Eyeglasses for persons over fourteen (14) years old."
+          }
+        ],
+        "max_age": 14,
+        "copay_pct": null,
+        "copay_cap": null,
+        "conflict": "جدول المنافع يعطي حد بصريات 400 للمستفيدين بدون تحديد عمر، بينما الاستثناء رقم 23 يستثني النظارات لمن يتجاوز 14 سنة"
+      },
+      "c3": {
+        "limit": 400,
+        "source": [
+          {
+            "page": 5,
+            "text": "SAR 400"
+          },
+          {
+            "page": 15,
+            "text": "Eyeglasses for persons over fourteen (14) years old."
+          }
+        ],
+        "max_age": 14,
+        "copay_pct": null,
+        "copay_cap": null,
+        "conflict": "جدول المنافع يعطي حد بصريات 400 للمستفيدين بدون تحديد عمر، بينما الاستثناء رقم 23 يستثني النظارات لمن يتجاوز 14 سنة"
+      }
+    },
+    "maternity": {
+      "c1": {
+        "status": "covered_up_to_limit",
+        "source": {
+          "page": 5,
+          "text": "Maximum sub-limit SAR. 25,000"
+        },
+        "limit": 25000,
+        "flag": "تنطبق فقط على زوجات الموظفين الذكور والموظفات المتزوجات"
+      },
+      "c2": {
+        "status": "covered_up_to_limit",
+        "source": {
+          "page": 5,
+          "text": "Maximum sub-limit SAR. 15,000"
+        },
+        "limit": 15000,
+        "flag": "تنطبق فقط على زوجات الموظفين الذكور والموظفات المتزوجات"
+      },
+      "c3": {
+        "status": "covered_up_to_limit",
+        "source": {
+          "page": 5,
+          "text": "Maximum sub-limit SAR. 15,000"
+        },
+        "limit": 15000,
+        "flag": "تنطبق فقط على زوجات الموظفين الذكور والموظفات المتزوجات"
+      }
+    },
+    "deductible": {
+      "c1": {
+        "outpatient": {
+          "pct": 20,
+          "cap_hospital_outside_ln": 100,
+          "cap_other_outside_ln": 100,
+          "cap_inside_ln": 75
+        },
+        "source": {
+          "page": 4,
+          "text": "20% Max. SAR. 75"
+        },
+        "medication_generic": {
+          "pct": 20,
+          "cap": 30
+        },
+        "medication_brand": {
+          "pct": 50,
+          "cap": null
+        },
+        "inpatient": {
+          "pct": 0
+        }
+      },
+      "c2": {
+        "outpatient": {
+          "pct": 20,
+          "cap_hospital_outside_ln": 100,
+          "cap_other_outside_ln": 100,
+          "cap_inside_ln": 75
+        },
+        "source": {
+          "page": 4,
+          "text": "20% Max. SAR. 75"
+        },
+        "medication_generic": {
+          "pct": 20,
+          "cap": 30
+        },
+        "medication_brand": {
+          "pct": 50,
+          "cap": null
+        },
+        "inpatient": {
+          "pct": 0
+        }
+      },
+      "c3": {
+        "outpatient": {
+          "pct": 20,
+          "cap_hospital_outside_ln": 75,
+          "cap_other_outside_ln": 75,
+          "cap_inside_ln": 75
+        },
+        "source": {
+          "page": 4,
+          "text": "20% Max. SAR. 75"
+        },
+        "medication_generic": {
+          "pct": 20,
+          "cap": 30
+        },
+        "medication_brand": {
+          "pct": 50,
+          "cap": null
+        },
+        "inpatient": {
+          "pct": 0
+        }
+      }
+    },
+    "room": {
+      "c1": {
+        "type": "suite",
+        "source": {
+          "page": 4,
+          "text": "Regular suite"
+        },
+        "daily_limit": null
+      },
+      "c2": {
+        "type": "shared",
+        "source": {
+          "page": 4,
+          "text": "Shared room"
+        },
+        "daily_limit": null
+      },
+      "c3": {
+        "type": "shared",
+        "source": {
+          "page": 4,
+          "text": "Shared room"
+        },
+        "daily_limit": null
+      }
+    },
+    "network": {
+      "c1": {
+        "network_raw": null,
+        "providers_source": null,
+        "provider_ids": [],
+        "provider_count": null,
+        "requested_hospitals": [],
+        "match_summary": {
+          "covered": null,
+          "requested": null
+        }
+      },
+      "c2": {
+        "network_raw": null,
+        "providers_source": null,
+        "provider_ids": [],
+        "provider_count": null,
+        "requested_hospitals": [],
+        "match_summary": {
+          "covered": null,
+          "requested": null
+        }
+      },
+      "c3": {
+        "network_raw": null,
+        "providers_source": null,
+        "provider_ids": [],
+        "provider_count": null,
+        "requested_hospitals": [],
+        "match_summary": {
+          "covered": null,
+          "requested": null
+        }
+      }
+    }
+  },
+  "other_benefits": {
+    "annual_limit": {
+      "value": 1000000,
+      "source": {
+        "page": 4,
+        "text": null
+      }
+    },
+    "dialysis": {
+      "value": 180000,
+      "source": {
+        "page": 4,
+        "text": null
+      }
+    },
+    "kidney_transplant": {
+      "value": 250000,
+      "source": {
+        "page": 4,
+        "text": null
+      }
+    },
+    "psychiatric": {
+      "value": 50000,
+      "source": {
+        "page": 4,
+        "text": null
+      }
+    },
+    "hearing_aids": {
+      "value": 6000,
+      "source": {
+        "page": 5,
+        "text": null
+      }
+    },
+    "heart_valve": {
+      "value": 150000,
+      "source": {
+        "page": 5,
+        "text": null
+      }
+    },
+    "organ_donor": {
+      "value": 50000,
+      "source": {
+        "page": 5,
+        "text": null
+      }
+    },
+    "alzheimer": {
+      "value": 15000,
+      "source": {
+        "page": 5,
+        "text": null
+      }
+    },
+    "autism": {
+      "value": 50000,
+      "source": {
+        "page": 5,
+        "text": null
+      }
+    },
+    "disability": {
+      "value": 100000,
+      "source": {
+        "page": 5,
+        "text": null
+      }
+    },
+    "obesity_surgery": {
+      "value": 15000,
+      "source": {
+        "page": 5,
+        "text": null
+      }
+    },
+    "circumcision": {
+      "value": 500,
+      "source": {
+        "page": 5,
+        "text": null
+      }
+    },
+    "repatriation": {
+      "value": 10000,
+      "source": {
+        "page": 5,
+        "text": null
+      }
+    },
+    "contraception": {
+      "value": 1500,
+      "source": {
+        "page": 5,
+        "text": null
+      },
+      "flag": "الجدول يغطي تكاليف موانع الحمل بحد 1500، بينما الاستثناء رقم 13 يستثني الوسائل والعقاقير والإجراءات التي تهدف إلى تنظيم الحمل ومنعه؛ يحتاج تأكيد"
+    },
+    "treatment_complications": {
+      "value": null,
+      "source": {
+        "page": null,
+        "text": null
+      },
+      "flag": null
+    },
+    "companion_daily_limit": {
+      "value": null,
+      "source": {
+        "page": null,
+        "text": null
+      }
+    }
+  },
+  "member_categories": [
+    {
+      "raw": "Employee",
+      "std": "employee"
+    },
+    {
+      "raw": "Spouse",
+      "std": "spouse"
+    },
+    {
+      "raw": "Child",
+      "std": "child"
+    },
+    {
+      "raw": "Parents /Others",
+      "std": "other"
+    },
+    {
+      "raw": "Employee / Spouse / Child age above 65 years (Male / Female)",
+      "std": "senior"
+    }
+  ],
+  "classes": [
+    {
+      "class_id": "c1",
+      "raw_name": "Class-A",
+      "network_raw": "A",
+      "mapped_client_class": "c1",
+      "mapping_by": "count",
+      "mapping_confirmed": null,
+      "mapping_reason": "نفس عدد الأعضاء (5)"
+    },
+    {
+      "class_id": "c2",
+      "raw_name": "Class-B3",
+      "network_raw": "B3",
+      "mapped_client_class": "c2",
+      "mapping_by": "count",
+      "mapping_confirmed": null,
+      "mapping_reason": "نفس عدد الأعضاء (67)"
+    },
+    {
+      "class_id": "c3",
+      "raw_name": "Class-MB4",
+      "network_raw": "MB4",
+      "mapped_client_class": "c3",
+      "mapping_by": "count",
+      "mapping_confirmed": null,
+      "mapping_reason": "نفس عدد الأعضاء (320)"
+    }
+  ],
+  "extras_not_compared": [
+    {
+      "name": "البرنامج الوطني للفحص المبكر لحديثي الولادة",
+      "note": "حد 100000 ريال",
+      "source": {
+        "page": 5
+      }
+    },
+    {
+      "name": "حليب الأطفال للرضع المحتاجين إليه طبيًا",
+      "note": "مغطى حتى عمر 24 شهرًا",
+      "source": {
+        "page": 5
+      }
+    },
+    {
+      "name": "ثقب الأذن للإناث حديثي الولادة",
+      "note": "حد 300 ريال",
+      "source": {
+        "page": 5
+      }
+    },
+    {
+      "name": "الأطفال المبتسرون",
+      "note": "الولادة والمعالجة مغطاة",
+      "source": {
+        "page": 5
+      }
+    },
+    {
+      "name": "التطعيمات المعتمدة من وزارة الصحة",
+      "note": "مغطاة للأطفال حتى 6 سنوات",
+      "source": {
+        "page": 5
+      }
+    },
+    {
+      "name": "الإسعاف",
+      "note": "خدمات الإسعاف المرخصة داخل حدود المدينة مغطاة",
+      "source": {
+        "page": 5
+      }
+    },
+    {
+      "name": "تكميم المعدة",
+      "note": "نسبة تحمل 20% بحد أقصى 1000 ريال",
+      "source": {
+        "page": 5
+      }
+    },
+    {
+      "name": "الحالات المزمنة والسابقة للتأمين",
+      "note": "مغطاة بدون فترة انتظار",
+      "source": {
+        "page": 4
+      }
+    },
+    {
+      "name": "التشوهات الخلقية المهددة للحياة",
+      "note": "مغطاة",
+      "source": {
+        "page": 4
+      }
+    },
+    {
+      "name": "العلاج الطبيعي",
+      "note": "مغطى حسب وثيقة مجلس الضمان",
+      "source": {
+        "page": 4
+      }
+    },
+    {
+      "name": "رسوم استشارة الطبيب خارج شبكة مالذ",
+      "note": "محدودة: 100-150 للطبيب العام/الأخصائي (نائب أول)، 200-300 للأخصائي (نائب ثاني)/الاستشاري، 400 لفروع القلب/الأوعية/الجراحات العصبية",
+      "source": {
+        "page": 4
+      }
+    },
+    {
+      "name": "التعويض النقدي للحالات غير الطارئة داخل المملكة",
+      "note": "80% من صافي تكلفة الشبكة، ولا يشمل مطالبات الأسنان والنظر (غير مغطاة نقدًا)",
+      "source": {
+        "page": 6
+      }
+    },
+    {
+      "name": "الموافقات المسبقة للحالات غير الطارئة",
+      "note": "مطلوبة للمطالبات التي تتجاوز 500 ريال لفئات B3/MB1-MB4، إضافة إلى بنود محددة مثل الأسنان والأمراض النفسية والعلاج الطبيعي",
+      "source": {
+        "page": 10
+      }
+    },
+    {
+      "name": "إلغاء الوثيقة واسترداد القسط",
+      "note": "استرداد تناسبي بشرط ألا تتجاوز المطالبات 75% من القسط",
+      "source": {
+        "page": 12
+      }
+    },
+    {
+      "name": "تغطية المولود الجديد",
+      "note": "ضمن وثيقة الأم لمدة 30 يومًا من الولادة",
+      "source": {
+        "page": 12
+      }
+    },
+    {
+      "name": "رسوم إصدار الوثيقة",
+      "note": "500 ريال، خارج إجمالي الأقساط",
+      "source": {
+        "page": 8
+      }
+    }
+  ],
+  "extraction_warnings": [
+    "العرض تقديري (INDICATIVE)، الإصدار 1، وصلاحيته 30 يومًا من تاريخ الإصدار",
+    "ترتيب الفئات: c1 = Class-A (أعلى منافع)، c2 = Class-B3، c3 = Class-MB4، بحسب حدود المنافع وغرف التنويم",
+    "إجمالي القسط قبل الضريبة: اعتمدت 616434 (الإجمالي قبل رسوم الإصدار). رسوم الإصدار 500 ريال منفصلة، والضريبة 92540 محسوبة على 616934، والإجمالي شامل الضريبة 709474",
+    "لا يوجد في العرض سعر لموظف ذكر أو غير متزوجة في Class-A (الخانة فارغة)؛ سعر employee لـ c1 = 9252 مأخوذ من صف الموظفة المتزوجة لأنها الحالة الوحيدة في الفئة",
+    "سعر الصف الأول (موظف ذكر/موظفة غير متزوجة/زوج) استخدمته لـ employee في B3 وMB4 (3286 و853). سعر spouse مأخوذ من صف الموظفة المتزوجة/الزوجة (6224 و2767 و9252)، والزوج الذكر يأخذ سعر الموظف (3286 في B3 و853 في MB4)",
+    "سعر senior: وُجد فقط في Class-MB4 (7267) وهو إرشادي فقط ويتطلب تعبئة نموذج إفصاح صحي؛ لا سعر لـ B3 وA. فئة others/الوالدين بدون أسعار",
+    "لا يفرّق العرض بين الأطفال فوق 18 وتحتها، سعر الطفل واحد حتى 25 سنة، فلم أكتب child_over_18",
+    "مبلغ الدفع: لا توجد نسب أو أشهر تقسيط في العرض، فقط دفع مقدم دفعة واحدة أو حسب الاتفاق",
+    "عمولة الوسيط غير مذكورة",
+    "غرف التنويم داخل الشبكة بدون حد يومي بمبلغ (Shared room / Regular suite)، فلم أكتب daily_limit. خارج الشبكة: غرفة مشتركة بحد أقصى 600 ريال لـ MB4 وB3، وجناح عادي بحد أقصى 1200 ريال لـ A",
+    "مرافق المريض: مغطى داخل شبكة PPN، وخارجها بحد أقصى 150 ريال لليوم؛ لم أكتب companion_daily_limit لعدم وجود مبلغ داخل الشبكة",
+    "تحمل العيادات الخارجية: عمود cap_inside_ln اعتمدت فيه صف شبكة الحد الأدنى الموحدة (75 لكل الفئات)، وcap_other وcap_hospital من صفي مقدمي الخدمة والمستشفيات خارج هذه الشبكة (MB4: 75، B3 وA: 100)",
+    "تحمل الأدوية الأصلية (علاج مبتكر له بديل جنيس) 50% بدون سقف، وتحمل علاج القنوات الجذرية 20% بدون سقف؛ لم أكتب قيم السقف",
+    "اختلاف في الصفحات: التذييل يذكر 16 صفحة بينما الملف 15 صفحة؛ اعتمدت ترتيب الصفحات في الملف",
+    "نظارات: تعارض بين حد البصريات في الجدول والاستثناء رقم 23 (النظارات لمن تجاوز 14 سنة)؛ كتبت max_age = 14 مع ملاحظة التعارض",
+    "other_benefits.treatment_complications غير مذكور صراحة (الوارد مضاعفات الحمل والولادة مغطاة، والاستثناء 24 يستثني مضاعفات المرض السابق)؛ لم أكتب قيمة",
+    "الإحصاء: 392 عضوًا (320 + 67 + 5) منهم 356 موظفًا، ومتطابق بين الصفحتين 3 و7"
+  ],
+  "census_check": {
+    "stale": false,
+    "offer_version": 1,
+    "latest_version": 1,
+    "offer_members": 392,
+    "latest_members": 392,
+    "message": "مبني على آخر نسخة"
+  }
+}

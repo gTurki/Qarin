@@ -1,0 +1,102 @@
+{
+  "_schema": "qarin.request.v2",
+  "_rules": [
+    "طلب الشركة. كل تعديل تعتمده الشركة = census_version جديد.",
+    "شركات التأمين تشوف الأعداد المجمّعة بس، بدون أسماء الموظفين.",
+    "أسماء المنافع والفئات بنفس مفاتيح offer.json عشان المقارنة تكون مباشرة.",
+    "المستشفيات تنختار من الدليل الموحد في المنصة وتنحفظ بـhospital_id، عشان المطابقة مع شركات التأمين تكون مباشرة."
+  ],
+  "request_id": "company-demo-001",
+  "census_version": 1,
+  "approved_at": "2026-12-04",
+  "company": {
+    "name": "شركة تجريبية",
+    "sector": null,
+    "region": "Eastern"
+  },
+  "census": {
+    "total_members": 605,
+    "by_class": {
+      "c1": {
+        "employee": 7,
+        "spouse": 4,
+        "child": 8,
+        "senior": 0
+      },
+      "c2": {
+        "employee": 6,
+        "spouse": 1,
+        "child": 1,
+        "senior": 0
+      },
+      "c3": {
+        "employee": 6,
+        "spouse": 0,
+        "child": 4,
+        "senior": 0
+      },
+      "c4": {
+        "employee": 529,
+        "spouse": 11,
+        "child": 28,
+        "senior": 0
+      }
+    },
+    "_note": "التوزيع من عرض ملاذ (صفحة 6). للديمو: النسخة 2 تصير 620 عشان يطلع تنبيه البيانات القديمة."
+  },
+  "requirements": {
+    "c1": {
+      "requested_hospitals": [
+        {
+          "hospital_id": "HOSP-0001",
+          "hospital": "Dr. Sulaiman Al Habib Medical Group - Al Rayan (Riyadh)"
+        },
+        {
+          "hospital_id": "HOSP-0002",
+          "hospital": "Mouwasat Hospital (Riyadh)"
+        },
+        {
+          "hospital_id": "HOSP-0003",
+          "hospital": "King Faisal Specialist Hospital (Riyadh)"
+        }
+      ],
+      "dental": {
+        "basic_limit_min": 1200
+      },
+      "optical": {
+        "limit_min": 400
+      },
+      "maternity": {
+        "required": true,
+        "limit_min": 15000
+      },
+      "deductible": {
+        "outpatient_pct_max": 0
+      },
+      "room": "suite"
+    },
+    "c4": {
+      "requested_hospitals": [
+        {
+          "hospital_id": "HOSP-0003",
+          "hospital": "King Faisal Specialist Hospital (Riyadh)"
+        }
+      ],
+      "dental": {
+        "basic_limit_min": 1200
+      },
+      "optical": {
+        "limit_min": 400
+      },
+      "maternity": {
+        "required": true,
+        "limit_min": 15000
+      },
+      "deductible": {
+        "outpatient_pct_max": 20
+      },
+      "room": "semi_private"
+    }
+  },
+  "history": null
+}

@@ -1,0 +1,661 @@
+{
+  "_schema": "qarin.offer.v2",
+  "_rules": [
+    "كل عرض من شركة تأمين = ملف بهذا الشكل بالضبط، بنفس المفاتيح.",
+    "أي قيمة غير مذكورة في العرض = null. null يعني 'يحتاج تأكيد'، مو 'غير مغطى'.",
+    "'غير مغطى' يكون فقط لما العرض يقولها صراحة: status = not_covered.",
+    "كل قيمة مستخرجة معها source: رقم الصفحة في ملف الـPDF + النص الأصلي.",
+    "الحسابات (الإجمالي، السعر للشخص، إعادة الاحتساب) يسويها الـbackend، مو الـAI."
+  ],
+  "offer_id": null,
+  "census_version": 1,
+  "insurer": {
+    "quote_ref": "2026-7-3938439/00",
+    "source": {
+      "page": 1,
+      "text": null
+    },
+    "quote_date": "2026-07-22",
+    "currency": "SAR",
+    "commission_included_pct": null,
+    "name": "Al-Etihad Co-operative Insurance Co.",
+    "status": "indicative"
+  },
+  "terms": {
+    "area_of_cover": {
+      "value": "ksa",
+      "source": {
+        "page": 2,
+        "text": null
+      },
+      "emergency_abroad": true
+    },
+    "payment_terms": {
+      "installments_pct": [
+        40,
+        20,
+        20,
+        20
+      ],
+      "source": {
+        "page": 11,
+        "text": null
+      },
+      "installment_months": [
+        0,
+        1,
+        3,
+        6
+      ],
+      "condition": "ضريبة القيمة المضافة تُدفع بالكامل مع الدفعة الأولى"
+    },
+    "cash_claim_submission_days": {
+      "value": 60,
+      "source": {
+        "page": 2,
+        "text": null
+      }
+    },
+    "total_premium_excl_vat": {
+      "value": 850245,
+      "source": {
+        "page": 12,
+        "text": null
+      }
+    },
+    "total_premium_incl_vat": {
+      "value": 977781,
+      "source": {
+        "page": 12,
+        "text": null
+      }
+    }
+  },
+  "census_in_offer": {
+    "total_members": 392,
+    "source": {
+      "page": 12,
+      "text": null
+    },
+    "by_class": {
+      "c1": 5,
+      "c2": 67,
+      "c3": 320
+    }
+  },
+  "rates_per_person": {
+    "class_totals": {
+      "c1": 56370,
+      "c2": 349493,
+      "c3": 444382
+    },
+    "source": {
+      "page": 12,
+      "text": null
+    },
+    "c1": {
+      "employee": 10854,
+      "spouse": 12954,
+      "child": 10854,
+      "child_over_18": null,
+      "senior": 49852,
+      "other": 49852
+    },
+    "c2": {
+      "employee": 4985,
+      "spouse": 6707,
+      "child": 4985,
+      "child_over_18": null,
+      "senior": 20152,
+      "other": 20152
+    },
+    "c3": {
+      "employee": 1130,
+      "spouse": 2280,
+      "child": 1130,
+      "child_over_18": null,
+      "senior": 15213,
+      "other": 15213
+    }
+  },
+  "core_benefits": {
+    "dental": {
+      "c1": {
+        "basic_limit": 4000,
+        "source": {
+          "page": 2,
+          "text": "SR 4,000"
+        },
+        "basic_copay_pct": 0,
+        "rct_limit": 40,
+        "rct_copay_pct": 20,
+        "rct_copay_cap": null
+      },
+      "c2": {
+        "basic_limit": 2000,
+        "source": {
+          "page": 5,
+          "text": "SR 2,000"
+        },
+        "basic_copay_pct": 0,
+        "rct_limit": 40,
+        "rct_copay_pct": 20,
+        "rct_copay_cap": null
+      },
+      "c3": {
+        "basic_limit": 2000,
+        "source": {
+          "page": 8,
+          "text": "SR 2,000"
+        },
+        "basic_copay_pct": 0,
+        "rct_limit": 40,
+        "rct_copay_pct": 20,
+        "rct_copay_cap": null
+      }
+    },
+    "optical": {
+      "c1": {
+        "limit": 1000,
+        "source": [
+          {
+            "page": 3,
+            "text": "SR 1,000"
+          }
+        ],
+        "max_age": 14,
+        "copay_pct": null,
+        "copay_cap": null,
+        "conflict": null
+      },
+      "c2": {
+        "limit": 400,
+        "source": [
+          {
+            "page": 6,
+            "text": "SR 400"
+          }
+        ],
+        "max_age": 14,
+        "copay_pct": null,
+        "copay_cap": null,
+        "conflict": null
+      },
+      "c3": {
+        "limit": 400,
+        "source": [
+          {
+            "page": 9,
+            "text": "SR 400"
+          }
+        ],
+        "max_age": 14,
+        "copay_pct": null,
+        "copay_cap": null,
+        "conflict": null
+      }
+    },
+    "maternity": {
+      "c1": {
+        "status": "covered_up_to_limit",
+        "source": {
+          "page": 3,
+          "text": "SR 15,000"
+        },
+        "limit": 15000,
+        "flag": null
+      },
+      "c2": {
+        "status": "covered_up_to_limit",
+        "source": {
+          "page": 6,
+          "text": "SR 15,000"
+        },
+        "limit": 15000,
+        "flag": null
+      },
+      "c3": {
+        "status": "covered_up_to_limit",
+        "source": {
+          "page": 9,
+          "text": "SR 15,000"
+        },
+        "limit": 15000,
+        "flag": null
+      }
+    },
+    "deductible": {
+      "c1": {
+        "outpatient": {
+          "pct": 20,
+          "cap_hospital_outside_ln": 100,
+          "cap_other_outside_ln": 100,
+          "cap_inside_ln": 75
+        },
+        "source": {
+          "page": 2,
+          "text": "Inside the Minimum Providers Network 20 % up to SR 75"
+        },
+        "medication_generic": {
+          "pct": 20,
+          "cap": 30
+        },
+        "medication_brand": {
+          "pct": 50,
+          "cap": null
+        },
+        "inpatient": {
+          "pct": 0
+        }
+      },
+      "c2": {
+        "outpatient": {
+          "pct": 20,
+          "cap_hospital_outside_ln": 100,
+          "cap_other_outside_ln": 100,
+          "cap_inside_ln": 75
+        },
+        "source": {
+          "page": 5,
+          "text": "Inside the Minimum Providers Network 20 % up to SR 75"
+        },
+        "medication_generic": {
+          "pct": 20,
+          "cap": 30
+        },
+        "medication_brand": {
+          "pct": 50,
+          "cap": null
+        },
+        "inpatient": {
+          "pct": 0
+        }
+      },
+      "c3": {
+        "outpatient": {
+          "pct": 20,
+          "cap_hospital_outside_ln": 100,
+          "cap_other_outside_ln": 100,
+          "cap_inside_ln": 75
+        },
+        "source": {
+          "page": 8,
+          "text": "Inside the Minimum Providers Network 20 % up to SR 75"
+        },
+        "medication_generic": {
+          "pct": 20,
+          "cap": 30
+        },
+        "medication_brand": {
+          "pct": 50,
+          "cap": null
+        },
+        "inpatient": {
+          "pct": 0
+        }
+      }
+    },
+    "room": {
+      "c1": {
+        "type": "suite",
+        "source": {
+          "page": 2,
+          "text": "Suite"
+        },
+        "daily_limit": null
+      },
+      "c2": {
+        "type": "shared",
+        "source": {
+          "page": 5,
+          "text": "Shared"
+        },
+        "daily_limit": null
+      },
+      "c3": {
+        "type": "shared",
+        "source": {
+          "page": 8,
+          "text": "Shared"
+        },
+        "daily_limit": null
+      }
+    },
+    "network": {
+      "c1": {
+        "network_raw": null,
+        "providers_source": null,
+        "provider_ids": [],
+        "provider_count": null,
+        "requested_hospitals": [],
+        "match_summary": {
+          "covered": null,
+          "requested": null
+        }
+      },
+      "c2": {
+        "network_raw": null,
+        "providers_source": null,
+        "provider_ids": [],
+        "provider_count": null,
+        "requested_hospitals": [],
+        "match_summary": {
+          "covered": null,
+          "requested": null
+        }
+      },
+      "c3": {
+        "network_raw": null,
+        "providers_source": null,
+        "provider_ids": [],
+        "provider_count": null,
+        "requested_hospitals": [],
+        "match_summary": {
+          "covered": null,
+          "requested": null
+        }
+      }
+    }
+  },
+  "other_benefits": {
+    "annual_limit": {
+      "value": 1000000,
+      "source": {
+        "page": 2,
+        "text": null
+      }
+    },
+    "dialysis": {
+      "value": 180000,
+      "source": {
+        "page": 3,
+        "text": null
+      }
+    },
+    "kidney_transplant": {
+      "value": 250000,
+      "source": {
+        "page": 3,
+        "text": null
+      }
+    },
+    "psychiatric": {
+      "value": 50000,
+      "source": {
+        "page": 3,
+        "text": null
+      }
+    },
+    "hearing_aids": {
+      "value": 6000,
+      "source": {
+        "page": 3,
+        "text": null
+      }
+    },
+    "heart_valve": {
+      "value": 150000,
+      "source": {
+        "page": 3,
+        "text": null
+      }
+    },
+    "organ_donor": {
+      "value": 50000,
+      "source": {
+        "page": 3,
+        "text": null
+      }
+    },
+    "alzheimer": {
+      "value": 15000,
+      "source": {
+        "page": 3,
+        "text": null
+      }
+    },
+    "autism": {
+      "value": 50000,
+      "source": {
+        "page": 3,
+        "text": null
+      }
+    },
+    "disability": {
+      "value": 100000,
+      "source": {
+        "page": 3,
+        "text": null
+      }
+    },
+    "obesity_surgery": {
+      "value": 15000,
+      "source": {
+        "page": 3,
+        "text": null
+      }
+    },
+    "circumcision": {
+      "value": 500,
+      "source": {
+        "page": 3,
+        "text": null
+      }
+    },
+    "repatriation": {
+      "value": 10000,
+      "source": {
+        "page": 3,
+        "text": null
+      }
+    },
+    "contraception": {
+      "value": 1500,
+      "source": {
+        "page": 3,
+        "text": null
+      },
+      "flag": null
+    },
+    "treatment_complications": {
+      "value": null,
+      "source": {
+        "page": 2,
+        "text": null
+      },
+      "flag": null
+    },
+    "companion_daily_limit": {
+      "value": 150,
+      "source": {
+        "page": 2,
+        "text": null
+      }
+    }
+  },
+  "member_categories": [
+    {
+      "raw": "Per Member (Self,<=65 Yrs.)",
+      "std": "employee"
+    },
+    {
+      "raw": "Per Member (Spouse,<=65 Yrs.)",
+      "std": "spouse"
+    },
+    {
+      "raw": "Per Member (Child)",
+      "std": "child"
+    },
+    {
+      "raw": "Per Member (Parent Male)",
+      "std": "other"
+    },
+    {
+      "raw": "Per Member (Parent Female)",
+      "std": "other"
+    },
+    {
+      "raw": "Per Member (Others All Yrs.)",
+      "std": "other"
+    },
+    {
+      "raw": "Per Member (>65 Yrs. Excl. Others)",
+      "std": "senior"
+    }
+  ],
+  "classes": [
+    {
+      "class_id": "c1",
+      "raw_name": "A",
+      "network_raw": "ETIHAD-GMS-6",
+      "mapped_client_class": "c1",
+      "mapping_by": "count",
+      "mapping_confirmed": null,
+      "mapping_reason": "نفس عدد الأعضاء (5)"
+    },
+    {
+      "class_id": "c2",
+      "raw_name": "B",
+      "network_raw": "ETIHAD-GMS-4",
+      "mapped_client_class": "c2",
+      "mapping_by": "count",
+      "mapping_confirmed": null,
+      "mapping_reason": "نفس عدد الأعضاء (67)"
+    },
+    {
+      "class_id": "c3",
+      "raw_name": "C",
+      "network_raw": "ETIHAD-GMS-1",
+      "mapped_client_class": "c3",
+      "mapping_by": "count",
+      "mapping_confirmed": null,
+      "mapping_reason": "نفس عدد الأعضاء (320)"
+    }
+  ],
+  "extras_not_compared": [
+    {
+      "name": "حدود الموافقات المسبقة",
+      "note": "750 ريال للفئة A و600 للفئة B و500 للفئة C",
+      "source": {
+        "page": 2
+      }
+    },
+    {
+      "name": "الحد الأقصى لأتعاب استشارة الطبيب خارج الشبكة",
+      "note": "200 ريال للأخصائي (نائب ثاني) / الاستشاري / الزائر في كل الفئات، والطبيب العام / الأخصائي (نائب أول) مغطى",
+      "source": {
+        "page": 3
+      }
+    },
+    {
+      "name": "عملية السمنة",
+      "note": "15000 ريال مع تحمّل 20% بحد أقصى 1000 ريال",
+      "source": {
+        "page": 3
+      }
+    },
+    {
+      "name": "حليب الأطفال",
+      "note": "مغطى للرضع حتى 24 شهرًا عند الضرورة الطبية",
+      "source": {
+        "page": 3
+      }
+    },
+    {
+      "name": "المواليد الخدج",
+      "note": "مغطاة بالحد السنوي من اليوم الأول",
+      "source": {
+        "page": 3
+      }
+    },
+    {
+      "name": "تغطية المواليد على وثيقة الأم",
+      "note": "حتى 30 يومًا من تاريخ الولادة",
+      "source": {
+        "page": 3
+      }
+    },
+    {
+      "name": "العلاج الطبيعي",
+      "note": "مغطى بدون حد مذكور",
+      "source": {
+        "page": 3
+      }
+    },
+    {
+      "name": "علاج الصدفية",
+      "note": "مغطى",
+      "source": {
+        "page": 3
+      }
+    },
+    {
+      "name": "تحصينات فيروس RSV",
+      "note": "مغطاة",
+      "source": {
+        "page": 3
+      }
+    },
+    {
+      "name": "لقاحات الكبار والطب الاتصالي والفحوصات الدورية ورعاية انقطاع الطمث والأمراض المنقولة جنسيًا",
+      "note": "مغطاة بدون حد مذكور",
+      "source": {
+        "page": 4
+      }
+    },
+    {
+      "name": "الأمراض المزمنة والسابقة",
+      "note": "مغطاة حتى الحد السنوي من اليوم الأول",
+      "source": {
+        "page": 2
+      }
+    },
+    {
+      "name": "صلاحية العرض",
+      "note": "15 يومًا من تاريخ العرض، والعرض مبدئي وغير ملزم",
+      "source": {
+        "page": 15
+      }
+    },
+    {
+      "name": "شروط مراجعة الأسعار",
+      "note": "يحق للشركة تعديل الأسعار إذا تغير عدد الأعضاء أو إجمالي القسط بنسبة 10% أو اختلف توزيع الفئات",
+      "source": {
+        "page": 14
+      }
+    },
+    {
+      "name": "نموذج الإفصاح الطبي",
+      "note": "مطلوب لجميع الأعضاء إذا كان عدد الموظفين 100 أو أقل، وللأعضاء فوق 65 سنة، وللإضافات بعد بدء الوثيقة",
+      "source": {
+        "page": 14
+      }
+    }
+  ],
+  "extraction_warnings": [
+    "العرض مكتوب فيه صراحة أنه مبدئي/استرشادي وغير ملزم (صفحة 15)، لذلك الحالة indicative.",
+    "جدول الدفعات يعتمد على شريحة إجمالي القسط. اعتمدت شريحة 500,001 إلى 1,000,000 لأن القسط قبل الضريبة 850,245: 40% عند الإصدار، ثم 20% خلال 1 و3 و6 أشهر. الشرائح الأخرى مذكورة في صفحة 11.",
+    "rates_per_person.class_totals: اعتبرته إجمالي قسط كل فئة قبل الضريبة (56370 و349493 و444382)، وليس سعر الفرد. شاملًا الضريبة: 64825.50 و401916.95 و511039.30.",
+    "الفئة A عدد أعضائها 5 فقط (زوجة واحدة و4 أطفال، بدون موظفين)، وأسعارها موجودة في الجدول رغم ذلك.",
+    "سعر child_over_18 غير مفصول في العرض، سعر الطفل واحد لكل الأعمار.",
+    "السعر 'other': العرض فيه الوالدين (ذكر/أنثى) بنفس سعر الكبار (49852 و20152 و15213)، و'Others All Yrs.' سعره 0.00 وعدد الأعضاء فيه 0. اعتمدت سعر الوالدين.",
+    "سعر senior (فوق 65 سنة): سعر واحد لكل فئة، وعدد الأعضاء فيه 4 في الفئة C فقط.",
+    "الأسنان: الحد الكلي 4000 (A) و2000 (B وC). الأساسي والوقائي 60% من الحد بدون تحمّل (basic_copay_pct=0). القنوات الجذرية والطوارئ 40% من الحد بتحمّل 20% بدون سقف أقصى. قيمة rct_limit=40 هي نسبة من الحد وليست مبلغًا، ولم أحسب المبلغ.",
+    "rct_copay_cap: العرض يقول 'No Max Cap'، فلم أكتب قيمة.",
+    "الأدوية المبتكرة (مع وجود بديل جنيس): 50% بدون سقف أقصى، لذلك لم أكتب medication_brand.cap.",
+    "النظارات: نسبة التحمل غير مذكورة، والحد للأعضاء حتى 14 سنة. وفيه منفعة منفصلة للتدخلات لتصحيح النظر الوظيفي (مغطى).",
+    "الغرفة داخل الشبكة 100% بنوع جناح (A) أو مشتركة (B وC) بدون مبلغ يومي، لذلك لم أكتب room.daily_limit. خارج الشبكة (داخل وخارج المملكة) 600 ريال/يوم لكل الفئات.",
+    "التغطية الجغرافية السعودية فقط، مع تمديد للحالات الطارئة فقط حول العالم أثناء رحلات العمل والإجازات حتى 60 يومًا. نص التعويض النقدي يذكر نسبة 0% للحالات الطارئة والغير طارئة، وهذا غير واضح ويحتاج توضيحًا من شركة التأمين.",
+    "المطالبات النقدية يجب تقديمها خلال 60 يومًا من تاريخ خروج المريض من المستشفى، وإلا تُرفض.",
+    "العمولة، وتاريخ بداية الوثيقة، والتحمّل عن النظارات: غير مذكورة في العرض.",
+    "other_benefits.treatment_complications.value: قيمة مو رقم 'true'، انحطت null"
+  ],
+  "census_check": {
+    "stale": false,
+    "offer_version": 1,
+    "latest_version": 1,
+    "offer_members": 392,
+    "latest_members": 392,
+    "message": "مبني على آخر نسخة"
+  }
+}

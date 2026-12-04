@@ -1,0 +1,525 @@
+{
+  "_schema": "qarin.offer.v2",
+  "_rules": [
+    "كل عرض من شركة تأمين = ملف بهذا الشكل بالضبط، بنفس المفاتيح.",
+    "أي قيمة غير مذكورة في العرض = null. null يعني 'يحتاج تأكيد'، مو 'غير مغطى'.",
+    "'غير مغطى' يكون فقط لما العرض يقولها صراحة: status = not_covered.",
+    "كل قيمة مستخرجة معها source: رقم الصفحة في ملف الـPDF + النص الأصلي.",
+    "الحسابات (الإجمالي، السعر للشخص، إعادة الاحتساب) يسويها الـbackend، مو الـAI."
+  ],
+  "offer_id": "medgulf-573591-3",
+  "census_version": 1,
+  "insurer": {
+    "name": "MedGulf",
+    "quote_ref": "573591 - 3",
+    "quote_date": "2026-02-08",
+    "status": "initial",
+    "currency": "SAR",
+    "commission_included_pct": 10,
+    "source": {
+      "page": 1,
+      "text": "Please note that (10% ) commission is included in the quoted rates."
+    }
+  },
+  "terms": {
+    "area_of_cover": {
+      "value": "ksa",
+      "emergency_abroad": true,
+      "source": {
+        "page": 11,
+        "text": "Territorial limits K.S.A."
+      }
+    },
+    "payment_terms": {
+      "installments_pct": [
+        50,
+        30,
+        20
+      ],
+      "installment_months": [
+        0,
+        2,
+        4
+      ],
+      "condition": "subject to SIMAH credit check, otherwise 100% upfront",
+      "source": {
+        "page": 10,
+        "text": "50% at inception ... 30% within 2 months ... 20% within 4 months"
+      }
+    },
+    "cash_claim_submission_days": {
+      "value": 120,
+      "source": {
+        "page": 8,
+        "text": "extended Cash claim submission period from 30 days (CCHI regulation) to 120 days"
+      }
+    },
+    "total_premium_excl_vat": {
+      "value": 1310802,
+      "source": {
+        "page": 10,
+        "text": "Total Premium SR 1,310,802"
+      }
+    },
+    "total_premium_incl_vat": {
+      "value": 1507422,
+      "source": {
+        "page": 10,
+        "text": "Total Premium Including VAT SR 1,507,422"
+      }
+    }
+  },
+  "member_categories": [
+    {
+      "raw": "Employees Under 65 years (male)",
+      "std": "employee"
+    },
+    {
+      "raw": "Wives Under 65 years (Female)",
+      "std": "spouse"
+    },
+    {
+      "raw": "Married female employees",
+      "std": "employee"
+    },
+    {
+      "raw": "Unmarried female employees",
+      "std": "employee"
+    },
+    {
+      "raw": "Children and other Collat under 18 years",
+      "std": "child"
+    },
+    {
+      "raw": "Children above 18 years",
+      "std": "child"
+    },
+    {
+      "raw": "Other Collat under 65 years",
+      "std": "other"
+    },
+    {
+      "raw": "Adults and other Collat above 65 years",
+      "std": "senior"
+    }
+  ],
+  "classes": [
+    {
+      "class_id": "c1",
+      "raw_name": "Gold VIP",
+      "network_raw": "MG1",
+      "mapped_client_class": "c1",
+      "mapping_by": "ai",
+      "mapping_confirmed": true,
+      "mapping_reason": "مستشفياتها تغطي 2 من 3 مستشفيات VIP، وفيها جناح وبدون نسبة تحمل"
+    },
+    {
+      "class_id": "c2",
+      "raw_name": "Manager A",
+      "network_raw": "MG2",
+      "mapped_client_class": "c2",
+      "mapping_by": "ai",
+      "mapping_confirmed": true,
+      "mapping_reason": null
+    },
+    {
+      "class_id": "c3",
+      "raw_name": "Green B",
+      "network_raw": "MG4",
+      "mapped_client_class": "c3",
+      "mapping_by": "ai",
+      "mapping_confirmed": true,
+      "mapping_reason": null
+    },
+    {
+      "class_id": "c4",
+      "raw_name": "Green LTD C+",
+      "network_raw": "MG6",
+      "mapped_client_class": "c4",
+      "mapping_by": "ai",
+      "mapping_confirmed": false,
+      "mapping_reason": null
+    }
+  ],
+  "census_in_offer": {
+    "_note": "العدد اللي بُني عليه العرض، كما هو مكتوب داخل العرض. census_check يقارنه بآخر نسخة من طلب الشركة.",
+    "total_members": 605,
+    "by_class": {
+      "c1": 19,
+      "c2": 8,
+      "c3": 10,
+      "c4": 568
+    },
+    "source": {
+      "page": 9,
+      "text": "NUMBER OF INSURED PERSONS ... Total ... 605"
+    }
+  },
+  "rates_per_person": {
+    "_note": "مفاتيح كل فئة = التصنيف الموحد: employee / spouse / child / child_over_18 / senior / other. N/A في العرض = null.",
+    "c1": {
+      "employee": 15583,
+      "spouse": 16894,
+      "child": 6422,
+      "child_over_18": 15583,
+      "senior": 38997,
+      "other": null
+    },
+    "c2": {
+      "employee": 13944,
+      "spouse": 13944,
+      "child": null,
+      "child_over_18": 13944,
+      "senior": 39523,
+      "other": null
+    },
+    "c3": {
+      "employee": 3412,
+      "spouse": 4399,
+      "child": 2107,
+      "child_over_18": 3412,
+      "senior": null,
+      "other": null
+    },
+    "c4": {
+      "employee": 1245,
+      "spouse": 2232,
+      "child": 1082,
+      "child_over_18": 1245,
+      "senior": 4856,
+      "other": null
+    },
+    "class_totals": {
+      "c1": 357022,
+      "c2": 188289,
+      "c3": 32179,
+      "c4": 733312
+    },
+    "source": {
+      "page": 10,
+      "text": "ANNUAL PREMIUM - Per Person"
+    }
+  },
+  "core_benefits": {
+    "_note": "المنافع الأساسية الست. هذي اللي تدخل في الترتيب والأوزان.",
+    "network": {
+      "_note": "الشبكة ما تنستخرج من الـPDF. شركة التأمين تدخل فئاتها ومستشفيات كل فئة من الدليل الموحد في المنصة. حالة كل مستشفى مطلوب يحسبها الكود بالمطابقة.",
+      "_status_values": [
+        "covered",
+        "not_covered",
+        "referral",
+        "needs_confirmation"
+      ],
+      "c1": {
+        "network_raw": "MG1",
+        "providers_source": "insurer_input",
+        "provider_ids": [
+          "HOSP-0001",
+          "HOSP-0002",
+          "..."
+        ],
+        "provider_count": 312,
+        "requested_hospitals": [
+          {
+            "hospital_id": "HOSP-0001",
+            "hospital": "د. سليمان الحبيب · الريان",
+            "status": "covered"
+          },
+          {
+            "hospital_id": "HOSP-0002",
+            "hospital": "مستشفى المواساة · الرياض",
+            "status": "covered"
+          },
+          {
+            "hospital_id": "HOSP-0003",
+            "hospital": "مستشفى الملك فيصل التخصصي",
+            "status": "not_covered"
+          }
+        ],
+        "match_summary": {
+          "covered": 2,
+          "requested": 3
+        }
+      }
+    },
+    "dental": {
+      "c1": {
+        "basic_limit": 1200,
+        "basic_copay_pct": 0,
+        "rct_limit": 800,
+        "rct_copay_pct": 0,
+        "source": {
+          "page": 11,
+          "text": "Covered up to SR. 1200 Without deduction ... SR 800 Co-Payment Nil"
+        }
+      },
+      "c3": {
+        "basic_limit": 1200,
+        "basic_copay_pct": 0,
+        "rct_limit": 800,
+        "rct_copay_pct": 20,
+        "rct_copay_cap": null,
+        "source": {
+          "page": 15,
+          "text": "SR 800 Co-Payment 20% without CAP"
+        }
+      }
+    },
+    "optical": {
+      "c1": {
+        "limit": 400,
+        "max_age": null,
+        "conflict": "جدول المنافع: Covered for all ages / الاستثناءات بند 23: النظارات لمن فوق 14 سنة مستثناة",
+        "source": [
+          {
+            "page": 12,
+            "text": "Up to a maximum of SR 400 Covered for all ages during the policy period"
+          },
+          {
+            "page": 22,
+            "text": "23.Eye glasses for persons over fourteen (14) years old."
+          }
+        ]
+      }
+    },
+    "maternity": {
+      "c1": {
+        "status": "covered_up_to_limit",
+        "limit": 15000,
+        "source": {
+          "page": 11,
+          "text": "Up to a maximum of SR 15,000"
+        }
+      },
+      "c2": {
+        "status": null,
+        "limit": null,
+        "flag": "مكتوب N/A في العرض، يحتاج تأكيد",
+        "source": {
+          "page": 13,
+          "text": "Up to a maximum of N/A Saudi riyals"
+        }
+      }
+    },
+    "deductible": {
+      "c1": {
+        "outpatient": {
+          "pct": 0,
+          "cap_hospital_outside_ln": 0,
+          "cap_other_outside_ln": 0,
+          "cap_inside_ln": 0
+        },
+        "medication_generic": {
+          "pct": 0,
+          "cap": 0
+        },
+        "medication_brand": {
+          "pct": 0,
+          "cap": null
+        },
+        "inpatient": {
+          "pct": 0
+        },
+        "source": {
+          "page": 11,
+          "text": "Nil ... max. SR 0 per claim"
+        }
+      },
+      "c3": {
+        "outpatient": {
+          "pct": 20,
+          "cap_hospital_outside_ln": 300,
+          "cap_other_outside_ln": 100,
+          "cap_inside_ln": 75
+        },
+        "medication_generic": {
+          "pct": 20,
+          "cap": 30
+        },
+        "medication_brand": {
+          "pct": 50,
+          "cap": null
+        },
+        "inpatient": {
+          "pct": 0
+        },
+        "source": {
+          "page": 15,
+          "text": "20% ... max. SR 300 ... max. SR 100 ... max. SR 75 per claim"
+        }
+      }
+    },
+    "room": {
+      "c1": {
+        "type": "suite",
+        "daily_limit": 800,
+        "source": {
+          "page": 11,
+          "text": "Room Type : Suite SR 800 per day"
+        }
+      },
+      "c2": {
+        "type": "private",
+        "daily_limit": 600,
+        "source": {
+          "page": 13,
+          "text": "Room Type : Private SR 600 per day"
+        }
+      },
+      "c3": {
+        "type": "semi_private",
+        "daily_limit": 600,
+        "source": {
+          "page": 15,
+          "text": "Room Type : Semi-Private SR 600 per day"
+        }
+      },
+      "c4": {
+        "type": "semi_private",
+        "daily_limit": 600,
+        "source": {
+          "page": 17,
+          "text": "Room Type : Semi-Private SR 600 per day"
+        }
+      },
+      "_values": [
+        "suite",
+        "private",
+        "semi_private",
+        "shared"
+      ]
+    }
+  },
+  "other_benefits": {
+    "_note": "باقي البنود. زميلتك تقارنها بقائمة الحد الأدنى من وثيقة الضمان. نفس القيمة لكل الفئات إلا لو اختلفت.",
+    "annual_limit": {
+      "value": 1000000,
+      "source": {
+        "page": 11,
+        "text": "Maximum annual benefit limit per person SR 1,000,000"
+      }
+    },
+    "dialysis": {
+      "value": 180000,
+      "source": {
+        "page": 12,
+        "text": "Dialysis Costs Up to a maximum of SR 180,000"
+      }
+    },
+    "kidney_transplant": {
+      "value": 250000,
+      "source": {
+        "page": 12,
+        "text": "Kidney Transplant Costs Up to a maximum of SR 250,000"
+      }
+    },
+    "psychiatric": {
+      "value": 50000,
+      "source": {
+        "page": 12,
+        "text": "Psychiatric treatment costs Up to a maximum of SR 50,000"
+      }
+    },
+    "hearing_aids": {
+      "value": 6000,
+      "source": {
+        "page": 12,
+        "text": "Hearing aids costs Up to a maximum of SR 6,000"
+      }
+    },
+    "heart_valve": {
+      "value": 150000,
+      "source": {
+        "page": 12,
+        "text": "acquired valvular heart disease Up to a maximum of SR 150,000"
+      }
+    },
+    "organ_donor": {
+      "value": 50000,
+      "source": {
+        "page": 12,
+        "text": "organ harvesting procedures ... SR 50,000"
+      }
+    },
+    "alzheimer": {
+      "value": 15000,
+      "source": {
+        "page": 12,
+        "text": "Alzheimer's costs Up to a maximum of SR 15,000"
+      }
+    },
+    "autism": {
+      "value": 50000,
+      "source": {
+        "page": 12,
+        "text": "Costs of Autism cases Up to a maximum of SR 50,000"
+      }
+    },
+    "disability": {
+      "value": 100000,
+      "source": {
+        "page": 12,
+        "text": "Costs of disability cases Up to a maximum of SR 100,000"
+      }
+    },
+    "obesity_surgery": {
+      "value": 15000,
+      "source": {
+        "page": 12,
+        "text": "obesity surgery Up to a maximum of SR 15,000"
+      }
+    },
+    "circumcision": {
+      "value": 500,
+      "source": {
+        "page": 12,
+        "text": "circumcision cases (male) Up to a maximum of SR 500"
+      }
+    },
+    "repatriation": {
+      "value": 10000,
+      "source": {
+        "page": 12,
+        "text": "Transportation of a Deceased ... SR 10,000"
+      }
+    },
+    "contraception": {
+      "value": null,
+      "flag": "مكتوب 'SR 15,00'، غير واضح (1,500 أو 15,000؟)",
+      "source": {
+        "page": 12,
+        "text": "Costs for contraception Up to a maximum of SR 15,00"
+      }
+    },
+    "treatment_complications": {
+      "value": null,
+      "flag": "الحد فاضي في العرض",
+      "source": {
+        "page": 12,
+        "text": "Up to a maximum of during the policy period"
+      }
+    },
+    "companion_daily_limit": {
+      "value": 150,
+      "source": {
+        "page": 11,
+        "text": "Semi-Private Upto SR 150 / Day"
+      }
+    }
+  },
+  "extras_not_compared": [
+    {
+      "name": "Family Protection Plan (life & disability)",
+      "note": "منتج اختياري منفصل، ما يدخل في المقارنة",
+      "source": {
+        "page": 32
+      }
+    }
+  ],
+  "extraction_warnings": [
+    "c2 maternity = N/A",
+    "optical: تعارض بين جدول المنافع والاستثناءات",
+    "contraception: رقم غير واضح",
+    "تحقق: السعر × عدد كل نوع عضو = إجمالي كل فئة (357,022 / 188,289 / 32,179 / 733,312)"
+  ]
+}

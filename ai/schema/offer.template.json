@@ -1,0 +1,447 @@
+{
+  "_schema": "qarin.offer.v2",
+  "_rules": [
+    "كل عرض من شركة تأمين = ملف بهذا الشكل بالضبط، بنفس المفاتيح.",
+    "أي قيمة غير مذكورة في العرض = null. null يعني 'يحتاج تأكيد'، مو 'غير مغطى'.",
+    "'غير مغطى' يكون فقط لما العرض يقولها صراحة: status = not_covered.",
+    "كل قيمة مستخرجة معها source: رقم الصفحة في ملف الـPDF + النص الأصلي.",
+    "الحسابات (الإجمالي، السعر للشخص، إعادة الاحتساب) يسويها الـbackend، مو الـAI."
+  ],
+  "offer_id": null,
+  "census_version": null,
+  "insurer": {
+    "name": null,
+    "quote_ref": null,
+    "quote_date": null,
+    "status": null,
+    "currency": null,
+    "commission_included_pct": null,
+    "source": {
+      "page": null,
+      "text": null
+    }
+  },
+  "terms": {
+    "area_of_cover": {
+      "value": null,
+      "emergency_abroad": null,
+      "source": {
+        "page": null,
+        "text": null
+      }
+    },
+    "payment_terms": {
+      "installments_pct": [
+        null
+      ],
+      "installment_months": [
+        null
+      ],
+      "condition": null,
+      "source": {
+        "page": null,
+        "text": null
+      }
+    },
+    "cash_claim_submission_days": {
+      "value": null,
+      "source": {
+        "page": null,
+        "text": null
+      }
+    },
+    "total_premium_excl_vat": {
+      "value": null,
+      "source": {
+        "page": null,
+        "text": null
+      }
+    },
+    "total_premium_incl_vat": {
+      "value": null,
+      "source": {
+        "page": null,
+        "text": null
+      }
+    }
+  },
+  "member_categories": [
+    {
+      "raw": null,
+      "std": null
+    }
+  ],
+  "classes": [
+    {
+      "class_id": null,
+      "raw_name": null,
+      "network_raw": null,
+      "mapped_client_class": null,
+      "mapping_by": null,
+      "mapping_confirmed": null,
+      "mapping_reason": null
+    }
+  ],
+  "census_in_offer": {
+    "_note": "العدد اللي بُني عليه العرض، كما هو مكتوب داخل العرض. census_check يقارنه بآخر نسخة من طلب الشركة.",
+    "total_members": null,
+    "by_class": {
+      "c1": null,
+      "c2": null,
+      "c3": null,
+      "c4": null
+    },
+    "source": {
+      "page": null,
+      "text": null
+    }
+  },
+  "rates_per_person": {
+    "_note": "مفاتيح كل فئة = التصنيف الموحد: employee / spouse / child / child_over_18 / senior / other. N/A في العرض = null.",
+    "c1": {
+      "employee": null,
+      "spouse": null,
+      "child": null,
+      "child_over_18": null,
+      "senior": null,
+      "other": null
+    },
+    "c2": {
+      "employee": null,
+      "spouse": null,
+      "child": null,
+      "child_over_18": null,
+      "senior": null,
+      "other": null
+    },
+    "c3": {
+      "employee": null,
+      "spouse": null,
+      "child": null,
+      "child_over_18": null,
+      "senior": null,
+      "other": null
+    },
+    "c4": {
+      "employee": null,
+      "spouse": null,
+      "child": null,
+      "child_over_18": null,
+      "senior": null,
+      "other": null
+    },
+    "class_totals": {
+      "c1": null,
+      "c2": null,
+      "c3": null,
+      "c4": null
+    },
+    "source": {
+      "page": null,
+      "text": null
+    }
+  },
+  "core_benefits": {
+    "_note": "المنافع الأساسية الست. هذي اللي تدخل في الترتيب والأوزان.",
+    "network": {
+      "_note": "الشبكة ما تنستخرج من الـPDF. شركة التأمين تدخل فئاتها ومستشفيات كل فئة من الدليل الموحد في المنصة. حالة كل مستشفى مطلوب يحسبها الكود بالمطابقة.",
+      "_status_values": [
+        "covered",
+        "not_covered",
+        "referral",
+        "needs_confirmation"
+      ],
+      "c1": {
+        "network_raw": null,
+        "providers_source": null,
+        "provider_ids": [
+          null
+        ],
+        "provider_count": null,
+        "requested_hospitals": [
+          {
+            "hospital_id": null,
+            "hospital": null,
+            "status": null
+          }
+        ],
+        "match_summary": {
+          "covered": null,
+          "requested": null
+        }
+      }
+    },
+    "dental": {
+      "c1": {
+        "basic_limit": null,
+        "basic_copay_pct": null,
+        "rct_limit": null,
+        "rct_copay_pct": null,
+        "source": {
+          "page": null,
+          "text": null
+        }
+      },
+      "c3": {
+        "basic_limit": null,
+        "basic_copay_pct": null,
+        "rct_limit": null,
+        "rct_copay_pct": null,
+        "rct_copay_cap": null,
+        "source": {
+          "page": null,
+          "text": null
+        }
+      }
+    },
+    "optical": {
+      "c1": {
+        "limit": null,
+        "max_age": null,
+        "conflict": null,
+        "source": [
+          {
+            "page": null,
+            "text": null
+          }
+        ]
+      }
+    },
+    "maternity": {
+      "c1": {
+        "status": null,
+        "limit": null,
+        "source": {
+          "page": null,
+          "text": null
+        }
+      },
+      "c2": {
+        "status": null,
+        "limit": null,
+        "flag": null,
+        "source": {
+          "page": null,
+          "text": null
+        }
+      }
+    },
+    "deductible": {
+      "c1": {
+        "outpatient": {
+          "pct": null,
+          "cap_hospital_outside_ln": null,
+          "cap_other_outside_ln": null,
+          "cap_inside_ln": null
+        },
+        "medication_generic": {
+          "pct": null,
+          "cap": null
+        },
+        "medication_brand": {
+          "pct": null,
+          "cap": null
+        },
+        "inpatient": {
+          "pct": null
+        },
+        "source": {
+          "page": null,
+          "text": null
+        }
+      },
+      "c3": {
+        "outpatient": {
+          "pct": null,
+          "cap_hospital_outside_ln": null,
+          "cap_other_outside_ln": null,
+          "cap_inside_ln": null
+        },
+        "medication_generic": {
+          "pct": null,
+          "cap": null
+        },
+        "medication_brand": {
+          "pct": null,
+          "cap": null
+        },
+        "inpatient": {
+          "pct": null
+        },
+        "source": {
+          "page": null,
+          "text": null
+        }
+      }
+    },
+    "room": {
+      "c1": {
+        "type": null,
+        "daily_limit": null,
+        "source": {
+          "page": null,
+          "text": null
+        }
+      },
+      "c2": {
+        "type": null,
+        "daily_limit": null,
+        "source": {
+          "page": null,
+          "text": null
+        }
+      },
+      "c3": {
+        "type": null,
+        "daily_limit": null,
+        "source": {
+          "page": null,
+          "text": null
+        }
+      },
+      "c4": {
+        "type": null,
+        "daily_limit": null,
+        "source": {
+          "page": null,
+          "text": null
+        }
+      },
+      "_values": [
+        "suite",
+        "private",
+        "semi_private",
+        "shared"
+      ]
+    }
+  },
+  "other_benefits": {
+    "_note": "باقي البنود. زميلتك تقارنها بقائمة الحد الأدنى من وثيقة الضمان. نفس القيمة لكل الفئات إلا لو اختلفت.",
+    "annual_limit": {
+      "value": null,
+      "source": {
+        "page": null,
+        "text": null
+      }
+    },
+    "dialysis": {
+      "value": null,
+      "source": {
+        "page": null,
+        "text": null
+      }
+    },
+    "kidney_transplant": {
+      "value": null,
+      "source": {
+        "page": null,
+        "text": null
+      }
+    },
+    "psychiatric": {
+      "value": null,
+      "source": {
+        "page": null,
+        "text": null
+      }
+    },
+    "hearing_aids": {
+      "value": null,
+      "source": {
+        "page": null,
+        "text": null
+      }
+    },
+    "heart_valve": {
+      "value": null,
+      "source": {
+        "page": null,
+        "text": null
+      }
+    },
+    "organ_donor": {
+      "value": null,
+      "source": {
+        "page": null,
+        "text": null
+      }
+    },
+    "alzheimer": {
+      "value": null,
+      "source": {
+        "page": null,
+        "text": null
+      }
+    },
+    "autism": {
+      "value": null,
+      "source": {
+        "page": null,
+        "text": null
+      }
+    },
+    "disability": {
+      "value": null,
+      "source": {
+        "page": null,
+        "text": null
+      }
+    },
+    "obesity_surgery": {
+      "value": null,
+      "source": {
+        "page": null,
+        "text": null
+      }
+    },
+    "circumcision": {
+      "value": null,
+      "source": {
+        "page": null,
+        "text": null
+      }
+    },
+    "repatriation": {
+      "value": null,
+      "source": {
+        "page": null,
+        "text": null
+      }
+    },
+    "contraception": {
+      "value": null,
+      "flag": null,
+      "source": {
+        "page": null,
+        "text": null
+      }
+    },
+    "treatment_complications": {
+      "value": null,
+      "flag": null,
+      "source": {
+        "page": null,
+        "text": null
+      }
+    },
+    "companion_daily_limit": {
+      "value": null,
+      "source": {
+        "page": null,
+        "text": null
+      }
+    }
+  },
+  "extras_not_compared": [
+    {
+      "name": null,
+      "note": null,
+      "source": {
+        "page": null
+      }
+    }
+  ],
+  "extraction_warnings": [
+    null
+  ]
+}
