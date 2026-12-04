@@ -18,6 +18,7 @@ public final class QuoteDtos {
 
     public record QuoteClassRequest(
             @NotNull Long rfqClassId,
+            String insurerClassName,
             String networkName,
             @NotNull BenefitSpec benefits,
             @NotNull List<Long> hospitalIds,
@@ -31,7 +32,7 @@ public final class QuoteDtos {
                                @NotEmpty @Valid List<QuoteClassRequest> classes) {
     }
 
-    public record QuoteClassDto(Long id, Long rfqClassId, String rfqClassName, String networkName,
+    public record QuoteClassDto(Long id, Long rfqClassId, String rfqClassName, String insurerClassName, String networkName,
                                 BenefitSpec benefits, List<HospitalDto> hospitals,
                                 BigDecimal rateEmployee, BigDecimal rateSpouse,
                                 BigDecimal rateChild, BigDecimal rateSenior) {
@@ -40,6 +41,7 @@ public final class QuoteDtos {
     public record QuoteDto(Long id, Long rfqId, String rfqReference, String rfqTitle, String companyName,
                            InsurerDto insurer, QuoteStatus status, Integer validityDays,
                            String exclusions, String notes, Instant submittedAt,
-                           List<QuoteClassDto> classes, BigDecimal totalPremium) {
+                           List<QuoteClassDto> classes, BigDecimal totalPremium,
+                           int rfqRevision, int membersAtSubmit, int currentRevision, int currentMembers, boolean stale) {
     }
 }

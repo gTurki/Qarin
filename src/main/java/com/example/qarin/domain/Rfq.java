@@ -36,6 +36,10 @@ public class Rfq {
     @Column(nullable = false)
     private RfqStatus status = RfqStatus.DRAFT;
 
+    /** Starts at 1; every change after publishing makes a new revision, and older quotes are flagged. */
+    @Column(nullable = false, columnDefinition = "int default 1")
+    private int revision = 1;
+
     private LocalDate policyStart;
     private LocalDate deadline;
 

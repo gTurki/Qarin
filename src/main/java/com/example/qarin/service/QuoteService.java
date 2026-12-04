@@ -94,6 +94,8 @@ public class QuoteService {
         q.setExclusions(blankToNull(req.exclusions()));
         q.setNotes(blankToNull(req.notes()));
         q.setSubmittedAt(Instant.now());
+        q.setRfqRevision(r.getRevision());
+        q.setMembersAtSubmit(Mappers.members(r));
         if (q.getId() != null) {
             quotes.saveAndFlush(q);
         }
@@ -103,6 +105,7 @@ public class QuoteService {
             qc.setQuote(q);
             qc.setRfqClass(classes.get(cr.rfqClassId()));
             qc.setNetworkName(cr.networkName());
+            qc.setInsurerClassName(blankToNull(cr.insurerClassName()));
             qc.setBenefits(cr.benefits());
             qc.setHospitals(new HashSet<>(hospitals.findAllById(cr.hospitalIds())));
             qc.setRateEmployee(positive(cr.rateEmployee()));

@@ -55,6 +55,16 @@ public class ClientController {
         return rfqs.close(Me.get(), id);
     }
 
+    @PostMapping("/{id}/classes/{classId}/pick/{quoteId}")
+    public RfqDto pick(@PathVariable Long id, @PathVariable Long classId, @PathVariable Long quoteId) {
+        return rfqs.pick(Me.get(), id, classId, quoteId);
+    }
+
+    @DeleteMapping("/{id}/classes/{classId}/pick")
+    public RfqDto unpick(@PathVariable Long id, @PathVariable Long classId) {
+        return rfqs.unpick(Me.get(), id, classId);
+    }
+
     @PostMapping("/{id}/award/{quoteId}")
     public RfqDto award(@PathVariable Long id, @PathVariable Long quoteId) {
         return rfqs.award(Me.get(), id, quoteId);

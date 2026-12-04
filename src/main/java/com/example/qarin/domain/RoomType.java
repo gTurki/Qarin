@@ -4,6 +4,7 @@ package com.example.qarin.domain;
 public enum RoomType {
     WARD("جناح عام"),
     SHARED("غرفة مشتركة"),
+    SEMI_PRIVATE("غرفة شبه خاصة"),
     PRIVATE("غرفة خاصة"),
     SUITE("جناح");
 

@@ -28,6 +28,9 @@ public class QuoteClass {
     /** The insurer's own network name, e.g. "NW5" or "Net 1". Shown for reference only. */
     private String networkName;
 
+    /** The insurer's own class name, e.g. "Gold VIP". */
+    private String insurerClassName;
+
     @Embedded
     private BenefitSpec benefits = new BenefitSpec();
 

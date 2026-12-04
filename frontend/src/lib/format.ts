@@ -8,6 +8,7 @@ export const sar = (v: number | null | undefined) => (v == null ? "—" : `${nf.
 export const roomLabels: Record<RoomType, string> = {
   WARD: "جناح عام",
   SHARED: "غرفة مشتركة",
+  SEMI_PRIVATE: "غرفة شبه خاصة",
   PRIVATE: "غرفة خاصة",
   SUITE: "جناح",
 };

@@ -38,6 +38,10 @@ public class RfqClass {
     private int children;
     private int seniors;
 
+    /** The insurer the client picked for this class (classes can go to different insurers). */
+    @ManyToOne(fetch = FetchType.LAZY)
+    private Quote pickedQuote;
+
     public int count(MemberCategory category) {
         return switch (category) {
             case EMPLOYEE -> employees;

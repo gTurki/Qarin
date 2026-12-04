@@ -1,19 +1,48 @@
 @import "tailwindcss";
 
+/* Palette and type from the team design (قارن — صفحة إدخال طلب الشركة). */
 @theme {
   --font-sans: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif;
-  --color-ink: #0b3c49;
-  --color-ink-soft: #12505f;
-  --color-brand: #1fa187;
-  --color-brand-dark: #178069;
-  --color-mint: #e9f3f1;
-  --color-amber: #f2a33a;
-  --color-danger: #dc2626;
+  --color-ink: #141a21;
+  --color-ink-soft: #3d4650;
+  --color-muted: #56606b;
+  --color-canvas: #f4f6f8;
+  --color-line: #e2e6ea;
+  --color-line-strong: #c9d0d7;
+  --color-divider: #eef1f3;
+  --color-brand: #0f766e;
+  --color-brand-dark: #0b5a54;
+  --color-mint: #e6f4f1;
+  --color-mint-soft: #f2faf8;
+  --color-mint-line: #9fd3ca;
+  --color-amber: #b45309;
+  --color-note: #fffbf2;
+  --color-note-line: #f0d49a;
+  --color-note-text: #5c3d00;
+  --color-note-strong: #8a5a00;
+  --color-ai: #1d4ed8;
+  --color-danger: #b91c1c;
+  /* status pills: meets / better / worse / needs confirmation */
+  --color-ok-bg: #ecfdf3;
+  --color-ok: #14532d;
+  --color-up-bg: #eef2ff;
+  --color-up: #1e3a8a;
+  --color-down-bg: #fef2f2;
+  --color-down: #7f1d1d;
+  --color-ask-bg: #fff7e8;
+  --color-ask: #8a5a00;
 }
 
 body {
-  background: #f6f9f8;
-  color: #1f2937;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+}
+
+a {
+  color: var(--color-brand);
+}
+a:hover {
+  color: var(--color-brand-dark);
 }
 
 @media print {

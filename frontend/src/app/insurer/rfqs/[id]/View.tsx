@@ -2,27 +2,28 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { FileUp, Send, Sparkles } from "lucide-react";
-import { api, ApiError, post } from "@/lib/api";
+import { AlertTriangle, FileUp, Send, Sparkles } from "lucide-react";
+import { api, ApiError, post, upload } from "@/lib/api";
 import { useRequireRole } from "@/lib/auth";
-import { date, money } from "@/lib/format";
+import { date, money, roomLabels } from "@/lib/format";
 import type { Benefits, Hospital, PriceSuggestion, Quote, Rfq, RfqClass } from "@/lib/types";
 import { BenefitEditor } from "@/components/BenefitEditor";
-import { HospitalPicker } from "@/components/HospitalPicker";
+import { HospitalChips } from "@/components/RequestForm";
 import { PageHeader, Shell } from "@/components/Shell";
 import { StatusBadge } from "@/components/StatusBadge";
-import { Alert, Badge, Button, Card, Field, Input, Spinner, cx } from "@/components/ui";
+import { AiTag, Alert, Badge, Button, Card, Field, Input, SectionTitle, Spinner, cx } from "@/components/ui";
 
 type RateKey = "rateEmployee" | "rateSpouse" | "rateChild" | "rateSenior";
-const rateRows: { key: RateKey; count: keyof RfqClass; label: string }[] = [
+const rateRows: { key: RateKey; count: "employees" | "spouses" | "children" | "seniors"; label: string }[] = [
   { key: "rateEmployee", count: "employees", label: "موظف" },
   { key: "rateSpouse", count: "spouses", label: "زوج/زوجة" },
-  { key: "rateChild", count: "children", label: "ابن/ابنة" },
-  { key: "rateSenior", count: "seniors", label: "كبار السن (+65)" },
+  { key: "rateChild", count: "children", label: "أطفال" },
+  { key: "rateSenior", count: "seniors", label: "فوق 65" },
 ];
 
 interface ClassDraft {
   rfqClassId: number;
+  insurerClassName: string;
   networkName: string;
   benefits: Benefits;
   hospitalIds: number[];
@@ -32,6 +33,9 @@ interface ClassDraft {
   rateSenior: number | null;
 }
 
+type Extracted = { classes?: Partial<ClassDraft & { hospitalNames: string[] }>[]; exclusions?: string };
+
+/** Insurer portal (team design): the client's request in one format, the insurer's own classes and networks mapped onto it. */
 export default function PriceRfq() {
   const { id } = useParams<{ id: string }>();
   const { ready } = useRequireRole(["INSURER"]);
@@ -45,6 +49,7 @@ export default function PriceRfq() {
   const [validity, setValidity] = useState(30);
   const [existing, setExisting] = useState<Quote | null>(null);
   const [suggestion, setSuggestion] = useState<PriceSuggestion | null>(null);
+  const [pdfName, setPdfName] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -64,9 +69,9 @@ export default function PriceRfq() {
         setDrafts(r.classes.map((c) => {
           const qc = q?.classes.find((x) => x.rfqClassId === c.id);
           return qc
-            ? { rfqClassId: c.id, networkName: qc.networkName ?? "", benefits: qc.benefits, hospitalIds: qc.hospitals.map((h) => h.id),
-                rateEmployee: qc.rateEmployee, rateSpouse: qc.rateSpouse, rateChild: qc.rateChild, rateSenior: qc.rateSenior }
-            : { rfqClassId: c.id, networkName: "", benefits: { ...c.benefits }, hospitalIds: c.hospitals.map((h) => h.id),
+            ? { rfqClassId: c.id, insurerClassName: qc.insurerClassName ?? "", networkName: qc.networkName ?? "", benefits: qc.benefits,
+                hospitalIds: qc.hospitals.map((h) => h.id), rateEmployee: qc.rateEmployee, rateSpouse: qc.rateSpouse, rateChild: qc.rateChild, rateSenior: qc.rateSenior }
+            : { rfqClassId: c.id, insurerClassName: "", networkName: "", benefits: { ...c.benefits }, hospitalIds: c.hospitals.map((h) => h.id),
                 rateEmployee: null, rateSpouse: null, rateChild: null, rateSenior: null };
         }));
         if (q) {
@@ -83,9 +88,10 @@ export default function PriceRfq() {
   const cls = rfq.classes[active];
   const d = drafts[active];
   const update = (patch: Partial<ClassDraft>) => setDrafts(drafts.map((x, i) => (i === active ? { ...x, ...patch } : x)));
-  const premium = (c: RfqClass, x: ClassDraft) => rateRows.reduce((s, r) => s + (x[r.key] ?? 0) * (c[r.count] as number), 0);
+  const premium = (c: RfqClass, x: ClassDraft) => rateRows.reduce((s, r) => s + (x[r.key] ?? 0) * c[r.count], 0);
   const total = rfq.classes.reduce((s, c, i) => s + (drafts[i] ? premium(c, drafts[i]) : 0), 0);
   const editable = rfq.status === "OPEN";
+  const sum = (k: (typeof rateRows)[number]["count"]) => rfq.classes.reduce((s, c) => s + c[k], 0);
 
   async function suggest() {
     setBusy(true);
@@ -107,31 +113,33 @@ export default function PriceRfq() {
     setBusy(true);
     setError(null);
     try {
-      const form = new FormData();
-      form.append("file", file);
-      const res = await api<{ classes?: Partial<ClassDraft & { hospitalNames: string[] }>[]; exclusions?: string }>("/insurer/extract", { method: "POST", body: form });
+      const res = await upload<Extracted>("/insurer/extract", file);
+      setPdfName(file.name);
       if (res.classes?.length) {
         setDrafts(drafts.map((x, i) => {
           const c = res.classes!.find((y) => y.rfqClassId === x.rfqClassId) ?? res.classes![i];
           if (!c) return x;
-          const byName = (c.hospitalNames ?? []).map((n) => hospitals.find((h) => h.nameEn.toLowerCase().includes(n.toLowerCase()) || h.nameAr.includes(n))?.id).filter((v): v is number => !!v);
+          const byName = (c.hospitalNames ?? [])
+            .map((n) => hospitals.find((h) => h.nameEn.toLowerCase().includes(n.toLowerCase()) || h.nameAr.includes(n))?.id)
+            .filter((v): v is number => !!v);
           return { ...x, ...c, rfqClassId: x.rfqClassId, benefits: { ...x.benefits, ...(c.benefits ?? {}) }, hospitalIds: byName.length ? byName : x.hospitalIds };
         }));
       }
       if (res.exclusions) setExclusions(res.exclusions);
-      setInfo("تم استخراج بيانات العرض من الملف. راجعها قبل الإرسال.");
+      setInfo("تم استخراج بيانات العرض من الملف. راجعوها قبل الإرسال.");
     } catch (e) {
       setError((e as Error).message);
     } finally {
       setBusy(false);
+      if (fileRef.current) fileRef.current.value = "";
     }
   }
 
   async function submit() {
     setError(null);
-    const missing = rfq!.classes.find((c, i) => rateRows.every((r) => (c[r.count] as number) === 0 || !drafts[i][r.key]));
+    const missing = rfq!.classes.find((c, i) => rateRows.every((r) => c[r.count] === 0 || !drafts[i][r.key]));
     if (missing) {
-      setError(`أدخل الأسعار للفئة ${missing.name}`);
+      setError(`دخّلوا الأسعار لفئة ${missing.name}`);
       return;
     }
     setBusy(true);
@@ -144,92 +152,167 @@ export default function PriceRfq() {
     }
   }
 
-  const missingHospitals = cls ? cls.hospitals.filter((h) => !d?.hospitalIds.includes(h.id)) : [];
+  const required = cls?.hospitals.map((h) => h.id) ?? [];
+  const matched = d ? required.filter((h) => d.hospitalIds.includes(h)).length : 0;
 
   return (
-    <Shell ready={ready}>
+    <Shell ready={ready} badge={<span className="rounded-full bg-mint px-3 py-1.5 text-[13px] font-semibold text-brand-dark">نسخة الطلب {rfq.revision}</span>}>
       <PageHeader
-        title={rfq.title}
-        sub={<span className="flex flex-wrap items-center gap-2"><StatusBadge status={rfq.status} />{rfq.companyName} · {rfq.sector} · {rfq.totalMembers} عضو · آخر موعد {date(rfq.deadline)}{existing && <Badge tone="green">لديك عرض مقدّم</Badge>}</span>}
-        actions={editable && (
-          <>
-            <input ref={fileRef} type="file" accept="application/pdf" className="hidden" onChange={(e) => e.target.files?.[0] && extract(e.target.files[0])} />
-            <Button variant="secondary" disabled={busy} onClick={() => fileRef.current?.click()}><FileUp size={16} /> استخراج من ملف PDF</Button>
-            <Button variant="dark" disabled={busy} onClick={suggest}><Sparkles size={16} /> اقتراح أسعار ذكي</Button>
-          </>
-        )}
+        eyebrow={<span dir="ltr">{rfq.reference}</span>}
+        title={`طلب تسعير: ${rfq.companyName}`}
+        sub={<span className="flex flex-wrap items-center gap-2"><StatusBadge status={rfq.status} />{rfq.sector || "—"} · {rfq.city || "—"} · {rfq.totalMembers} عضو · آخر موعد {date(rfq.deadline)}{existing && <Badge tone="green">قدّمتم عرض</Badge>}</span>}
       />
-      {rfq.notes && <div className="mb-4"><Alert tone="blue">ملاحظة العميل: {rfq.notes}</Alert></div>}
-      {info && <div className="mb-4"><Alert tone="green">{info}</Alert></div>}
-      {suggestion && (
-        <div className="mb-4"><Alert tone="amber"><b>{suggestion.source === "MODEL" ? "نموذج الاكتتاب الذكي" : "تقدير مبدئي"}:</b> {suggestion.explanationAr}</Alert></div>
+
+      {existing?.stale && (
+        <div className="flex items-start gap-3 rounded-xl border border-note-line bg-ask-bg px-5 py-4 text-note-text">
+          <AlertTriangle size={22} className="mt-0.5 shrink-0 text-note-strong" />
+          <div className="leading-7">
+            <strong>الشركة حدّثت طلبها إلى نسخة {existing.currentRevision}.</strong>{" "}
+            عرضكم الحالي مبني على نسخة {existing.rfqRevision}
+            {existing.membersAtSubmit > 0 && <> ({existing.membersAtSubmit} عضو)</>}، والطلب الآن {existing.currentMembers} عضو.
+            حدّثوا الأسعار وأعيدوا الإرسال عشان ما ينعلّم عرضكم كقديم في مقارنة العميل.
+          </div>
+        </div>
       )}
+      {rfq.notes && <Alert tone="blue">ملاحظة العميل: {rfq.notes}</Alert>}
 
-      <div className="mb-3 flex flex-wrap gap-2">
-        {rfq.classes.map((c, i) => (
-          <button key={c.id} onClick={() => setActive(i)} className={cx("rounded-xl px-4 py-2 text-sm font-semibold", i === active ? "bg-ink text-white" : "border border-slate-200 bg-white text-ink")}>
-            {c.name} <span className="text-xs opacity-70">({c.totalMembers})</span>
-          </button>
-        ))}
-      </div>
+      {/* Client stats, aggregated (no names) */}
+      <Card>
+        <SectionTitle aside={<span className="text-[13px] text-muted">بيانات مجمّعة · بدون أسماء</span>}>بيانات العميل</SectionTitle>
+        <div className="grid gap-3 sm:grid-cols-5">
+          <Mini label="إجمالي الأعضاء" value={rfq.totalMembers} strong />
+          {rateRows.map((r) => <Mini key={r.key} label={r.label} value={sum(r.count)} />)}
+        </div>
+        <div className="mt-4 overflow-x-auto">
+          <table className="w-full min-w-[560px] text-sm">
+            <thead><tr className="bg-canvas text-ink-soft"><th className="px-3 py-2 text-right">فئة العميل</th>{rateRows.map((r) => <th key={r.key} className="px-3 py-2">{r.label}</th>)}<th className="px-3 py-2">الغرفة</th><th className="px-3 py-2">المستشفيات</th></tr></thead>
+            <tbody className="text-center">
+              {rfq.classes.map((c) => (
+                <tr key={c.id} className="border-b border-divider">
+                  <td className="px-3 py-2 text-right font-semibold">{c.name}</td>
+                  {rateRows.map((r) => <td key={r.key} className="px-3 py-2">{c[r.count]}</td>)}
+                  <td className="px-3 py-2">{roomLabels[c.benefits.roomType ?? "SHARED"]}</td>
+                  <td className="px-3 py-2">{c.hospitals.length}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
 
+      {/* Upload offer PDF / smart price */}
+      {editable && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-dashed border-mint-line bg-mint-soft p-5">
+          <input ref={fileRef} type="file" accept="application/pdf" className="hidden" onChange={(e) => e.target.files?.[0] && extract(e.target.files[0])} />
+          <div className="flex items-center gap-3">
+            <FileUp size={28} className="text-brand" />
+            <div>
+              <div className="font-semibold">{pdfName ? <span dir="ltr">{pdfName}</span> : "ارفعوا ملف عرضكم (PDF) ونعبّي الحقول عنكم"}</div>
+              <div className="text-[13px] text-muted">{pdfName ? "تم الاستخراج · راجعوا الفئات تحت" : "أو عبّوها يدويًا. الحقول معبّأة مسبقًا بطلب العميل."}</div>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" disabled={busy} onClick={() => fileRef.current?.click()}><FileUp size={16} /> {pdfName ? "استبدال الملف" : "رفع ملف العرض"}</Button>
+            <Button variant="dark" disabled={busy} onClick={suggest}><Sparkles size={16} /> اقتراح أسعار ذكي</Button>
+          </div>
+        </div>
+      )}
+      {info && <Alert tone="green">{info}</Alert>}
+      {suggestion && <Alert tone="blue"><b>{suggestion.source === "MODEL" ? "نموذج الاكتتاب الذكي" : "تقدير مبدئي"}:</b> {suggestion.explanationAr}</Alert>}
+
+      {/* Your classes & networks */}
       {cls && d && (
-        <Card className="space-y-8">
-          <Field label="اسم الشبكة لديكم (للمرجع فقط)" hint="المقارنة تتم على المستشفيات بالاسم، لا على اسم الشبكة.">
-            <Input dir="ltr" className="max-w-xs" value={d.networkName} placeholder="e.g. NW5" onChange={(e) => update({ networkName: e.target.value })} disabled={!editable} />
-          </Field>
+        <Card className="flex flex-col gap-6">
+          <SectionTitle
+            aside={
+              <div role="tablist" className="flex flex-wrap gap-1.5 rounded-[10px] bg-canvas p-1">
+                {rfq.classes.map((c, i) => (
+                  <button key={c.id} onClick={() => setActive(i)} className={cx("rounded-lg px-4 py-2", i === active ? "bg-white font-bold text-brand-dark shadow-sm" : "text-muted")}>
+                    {c.name} · {c.totalMembers}
+                  </button>
+                ))}
+              </div>
+            }
+          >
+            فئاتكم وشبكاتكم
+          </SectionTitle>
+
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Field label="اسم الفئة عندكم" hint={`تقابل فئة ${cls.name} في طلب العميل`}>
+              <Input dir="ltr" value={d.insurerClassName} placeholder="e.g. Gold" disabled={!editable} onChange={(e) => update({ insurerClassName: e.target.value })} />
+            </Field>
+            <Field label="اسم الشبكة عندكم" hint="للمرجع فقط. المقارنة على المستشفيات بالاسم.">
+              <Input dir="ltr" value={d.networkName} placeholder="e.g. NW5" disabled={!editable} onChange={(e) => update({ networkName: e.target.value })} />
+            </Field>
+            <div className="flex flex-col gap-1.5">
+              <span className="text-sm font-semibold">مطابقة المستشفيات</span>
+              <div className={cx("flex items-center gap-2 rounded-lg px-3 py-2.5 font-bold", matched === required.length ? "bg-ok-bg text-ok" : "bg-down-bg text-down")}>
+                <AiTag label="تلقائي" /> {matched} من {required.length} مستشفى مطلوب
+              </div>
+            </div>
+          </div>
+
+          <HospitalChips
+            all={hospitals}
+            selected={d.hospitalIds}
+            required={required}
+            onChange={(ids) => editable && update({ hospitalIds: ids })}
+            title="المستشفيات في شبكتكم (من القائمة الموحدة)"
+            hint="المستشفيات المطلوبة معلّمة بالأخضر. أي مستشفى مطلوب مو في شبكتكم يظهر للعميل بالأحمر."
+          />
 
           <section>
-            <h3 className="mb-3 font-bold text-ink">الأسعار السنوية للعضو (ريال، قبل الضريبة)</h3>
+            <h3 className="mb-3 text-[15px] font-bold">الأسعار السنوية للشخص (ريال، بدون ضريبة)</h3>
             <div className="grid gap-4 sm:grid-cols-4">
               {rateRows.map((r) => {
-                const n = cls[r.count] as number;
+                const n = cls[r.count];
                 return (
-                  <Field key={r.key} label={`${r.label} · ${n} عضو`} hint={n > 0 && !d[r.key] ? "اتركه فارغاً لعدم التغطية (سيظهر للعميل كنقص)" : undefined}>
+                  <Field key={r.key} label={`${r.label} · ${n}`} hint={n > 0 && !d[r.key] ? "فاضي = غير مغطى (يظهر للعميل كنقص)" : undefined}>
                     <Input type="number" min={0} dir="ltr" disabled={!editable || n === 0} value={d[r.key] ?? ""}
                       onChange={(e) => update({ [r.key]: e.target.value === "" ? null : Number(e.target.value) })} />
                   </Field>
                 );
               })}
             </div>
-            <div className="mt-3 text-sm text-slate-600">قسط الفئة: <b className="text-ink">{money(premium(cls, d))} ريال</b></div>
+            <div className="mt-3 text-sm text-muted">قسط الفئة: <b className="text-ink">{money(premium(cls, d))} ريال</b></div>
           </section>
 
           <section>
-            <h3 className="mb-1 font-bold text-ink">المستشفيات</h3>
-            <p className="mb-3 text-sm text-slate-500">المستشفيات المطلوبة محددة مسبقاً. إلغاء أي منها يظهر للعميل باللون الأحمر.</p>
-            {missingHospitals.length > 0 && (
-              <div className="mb-3"><Alert>غير مشمول في عرضك: {missingHospitals.map((h) => h.nameAr).join("، ")}</Alert></div>
-            )}
-            <HospitalPicker all={hospitals} selected={d.hospitalIds} required={cls.hospitals.map((h) => h.id)} onChange={(ids) => editable && update({ hospitalIds: ids })} />
-          </section>
-
-          <section>
-            <h3 className="mb-1 font-bold text-ink">المنافع المعروضة</h3>
-            <p className="mb-3 text-sm text-slate-500">معبّأة بالمطلوب. أي قيمة أقل من المطلوب تظهر بالأحمر.</p>
+            <h3 className="mb-1 text-[15px] font-bold">المنافع في عرضكم</h3>
+            <p className="mb-3 text-[13px] text-muted">معبّأة بطلب العميل. أي قيمة أقل من المطلوب تظهر للعميل بالأحمر.</p>
             <BenefitEditor value={d.benefits} reference={cls.benefits} onChange={(b) => editable && update({ benefits: b })} />
           </section>
         </Card>
       )}
 
-      <Card className="mt-6 grid gap-4 md:grid-cols-3">
+      <Card className="grid gap-4 md:grid-cols-3">
         <Field label="الاستثناءات (إن وجدت)"><Input value={exclusions} onChange={(e) => setExclusions(e.target.value)} disabled={!editable} /></Field>
         <Field label="ملاحظات للعميل"><Input value={notes} onChange={(e) => setNotes(e.target.value)} disabled={!editable} /></Field>
         <Field label="صلاحية العرض (يوم)"><Input type="number" min={1} dir="ltr" value={validity} onChange={(e) => setValidity(Number(e.target.value))} disabled={!editable} /></Field>
       </Card>
 
-      <div className="no-print sticky bottom-0 mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-lg backdrop-blur">
+      {error && <Alert>{error}</Alert>}
+      <div className="no-print sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-4 rounded-[14px] border border-line bg-white px-5 py-4 shadow-lg">
         <div className="text-sm">
-          إجمالي القسط: <b className="text-lg text-ink">{money(total)} ريال</b>
-          <span className="mr-2 text-slate-500">+ ضريبة 15% = {money(total * 1.15)}</span>
+          الإجمالي: <b className="text-lg">{money(total)} ريال</b>
+          <span className="mr-2 text-muted">+ ضريبة 15% = {money(Math.round(total * 1.15))}</span>
+          <div className="text-[13px] text-muted">العرض بيُسجَّل على نسخة الطلب {rfq.revision} ({rfq.totalMembers} عضو)</div>
         </div>
-        {error && <div className="w-full"><Alert>{error}</Alert></div>}
         {editable ? (
-          <Button disabled={busy} onClick={submit}><Send size={16} /> {existing ? "تحديث العرض" : "إرسال العرض"}</Button>
+          <Button disabled={busy} onClick={submit} className="px-5 py-3"><Send size={16} /> {existing ? "تحديث العرض" : "إرسال العرض"}</Button>
         ) : (
           <Badge>الطلب مغلق</Badge>
         )}
       </div>
     </Shell>
+  );
+}
+
+function Mini({ label, value, strong }: { label: string; value: number; strong?: boolean }) {
+  return (
+    <div className={cx("rounded-lg px-4 py-3", strong ? "bg-brand text-white" : "bg-canvas")}>
+      <div className={cx("text-[13px]", strong ? "text-white/80" : "text-muted")}>{label}</div>
+      <div className="text-xl font-bold">{value}</div>
+    </div>
   );
 }

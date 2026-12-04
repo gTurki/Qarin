@@ -40,6 +40,12 @@ public class Quote {
 
     private Instant submittedAt = Instant.now();
 
+    /** Request revision and member count this quote was priced on. */
+    @Column(nullable = false, columnDefinition = "int default 1")
+    private int rfqRevision = 1;
+    @Column(nullable = false, columnDefinition = "int default 0")
+    private int membersAtSubmit;
+
     @OneToMany(mappedBy = "quote", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<QuoteClass> classes = new ArrayList<>();
 }

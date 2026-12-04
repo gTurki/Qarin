@@ -51,3 +51,28 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
 
 export const post = <T,>(path: string, body?: unknown) =>
   api<T>(path, { method: "POST", body: body === undefined ? undefined : JSON.stringify(body) });
+
+export const put = <T,>(path: string, body?: unknown) =>
+  api<T>(path, { method: "PUT", body: body === undefined ? undefined : JSON.stringify(body) });
+
+export const del = <T,>(path: string) => api<T>(path, { method: "DELETE" });
+
+/** Sends one file as multipart form data under the field name `file`. */
+export const upload = <T,>(path: string, file: File) => {
+  const form = new FormData();
+  form.append("file", file);
+  return api<T>(path, { method: "POST", body: form });
+};
+
+/** Downloads an authenticated file (the browser cannot add the token to a plain link). */
+export async function download(path: string, fileName: string) {
+  const token = getToken();
+  const res = await fetch(`${API_URL}${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  if (!res.ok) throw new ApiError(res.status, `خطأ ${res.status}`);
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = fileName;
+  a.click();
+  URL.revokeObjectURL(url);
+}

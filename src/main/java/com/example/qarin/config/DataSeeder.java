@@ -50,7 +50,11 @@ public class DataSeeder implements ApplicationRunner {
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
-        if (!enabled || users.count() > 0) {
+        if (!enabled) {
+            return;
+        }
+        if (users.count() > 0) {
+            backfillQuoteCensus();
             return;
         }
         log.info("Seeding Qarin demo data...");
@@ -273,5 +277,13 @@ public class DataSeeder implements ApplicationRunner {
 
     private static BigDecimal bd(Integer v) {
         return v == null ? null : BigDecimal.valueOf(v);
+    }
+
+    /** Quotes stored before revisions existed: record the member count they were priced on. */
+    private void backfillQuoteCensus() {
+        for (Rfq r : rfqs.findAll()) {
+            int members = com.example.qarin.service.Mappers.members(r);
+            r.getQuotes().stream().filter(q -> q.getMembersAtSubmit() == 0).forEach(q -> q.setMembersAtSubmit(members));
+        }
     }
 }

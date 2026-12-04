@@ -24,9 +24,10 @@ public final class ComparisonDtos {
                                boolean requested, boolean included) {
     }
 
-    public record ClassComparison(Long rfqClassId, String className, String networkName,
+    public record ClassComparison(Long rfqClassId, String className, String insurerClassName, String networkName,
                                   BigDecimal premium, int requestedMembers, int coveredMembers,
-                                  List<BenefitCell> benefits, List<HospitalCell> hospitals) {
+                                  List<BenefitCell> benefits, List<HospitalCell> hospitals,
+                                  boolean picked) {
     }
 
     public record QuoteComparison(Long quoteId, InsurerDto insurer,
@@ -35,7 +36,8 @@ public final class ComparisonDtos {
                                   int complianceScore, int redFlags, int orangeFlags,
                                   int rankByTotal, int rankByPerMember,
                                   List<ClassComparison> classes, List<Flag> flags,
-                                  String exclusions, String notes, boolean awarded) {
+                                  String exclusions, String notes, boolean awarded,
+                                  int rfqRevision, int membersAtSubmit, boolean stale) {
     }
 
     public record Comparison(RfqDto rfq, List<QuoteComparison> quotes,

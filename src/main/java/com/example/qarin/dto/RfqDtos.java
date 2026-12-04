@@ -23,6 +23,7 @@ public final class RfqDtos {
     }
 
     public record RfqClassRequest(
+            Long id,
             @NotBlank String name,
             @NotNull BenefitSpec benefits,
             @NotEmpty List<Long> hospitalIds,
@@ -34,6 +35,8 @@ public final class RfqDtos {
 
     public record RfqRequest(
             @NotBlank String title,
+            String sector,
+            String city,
             LocalDate policyStart,
             LocalDate deadline,
             String notes,
@@ -41,10 +44,11 @@ public final class RfqDtos {
     }
 
     public record RfqClassDto(Long id, String name, BenefitSpec benefits, List<HospitalDto> hospitals,
-                              int employees, int spouses, int children, int seniors, int totalMembers) {
+                              int employees, int spouses, int children, int seniors, int totalMembers,
+                              Long pickedQuoteId) {
     }
 
-    public record RfqDto(Long id, String reference, String title, RfqStatus status,
+    public record RfqDto(Long id, String reference, String title, RfqStatus status, int revision,
                          String companyName, String sector, String city,
                          LocalDate policyStart, LocalDate deadline, String notes,
                          Instant createdAt, Instant publishedAt,

@@ -28,14 +28,15 @@ public final class Mappers {
 
     public static RfqClassDto rfqClass(RfqClass c) {
         return new RfqClassDto(c.getId(), c.getName(), c.getBenefits(), hospitals(c.getHospitals()),
-                c.getEmployees(), c.getSpouses(), c.getChildren(), c.getSeniors(), c.totalMembers());
+                c.getEmployees(), c.getSpouses(), c.getChildren(), c.getSeniors(), c.totalMembers(),
+                c.getPickedQuote() == null ? null : c.getPickedQuote().getId());
     }
 
     /** @param myQuoteSubmitted only set in the insurer view; null elsewhere. */
     public static RfqDto rfq(Rfq r, Boolean myQuoteSubmitted, boolean includeQuoteCount) {
         ClientCompany c = r.getCompany();
         int members = r.getClasses().stream().mapToInt(RfqClass::totalMembers).sum();
-        return new RfqDto(r.getId(), r.getReference(), r.getTitle(), r.getStatus(),
+        return new RfqDto(r.getId(), r.getReference(), r.getTitle(), r.getStatus(), r.getRevision(),
                 c.getName(), c.getSector(), c.getCity(),
                 r.getPolicyStart(), r.getDeadline(), r.getNotes(), r.getCreatedAt(), r.getPublishedAt(),
                 r.getClasses().stream().map(Mappers::rfqClass).toList(), members,
@@ -46,12 +47,22 @@ public final class Mappers {
     public static QuoteDto quote(Quote q) {
         Rfq r = q.getRfq();
         List<QuoteClassDto> classes = q.getClasses().stream().map(qc -> new QuoteClassDto(
-                qc.getId(), qc.getRfqClass().getId(), qc.getRfqClass().getName(), qc.getNetworkName(),
+                qc.getId(), qc.getRfqClass().getId(), qc.getRfqClass().getName(), qc.getInsurerClassName(), qc.getNetworkName(),
                 qc.getBenefits(), hospitals(qc.getHospitals()),
                 qc.getRateEmployee(), qc.getRateSpouse(), qc.getRateChild(), qc.getRateSenior())).toList();
         return new QuoteDto(q.getId(), r.getId(), r.getReference(), r.getTitle(), r.getCompany().getName(),
                 insurer(q.getInsurer()), q.getStatus(), q.getValidityDays(), q.getExclusions(), q.getNotes(),
-                q.getSubmittedAt(), classes, premium(q));
+                q.getSubmittedAt(), classes, premium(q),
+                q.getRfqRevision(), q.getMembersAtSubmit(), r.getRevision(), members(r), isStale(q));
+    }
+
+    public static int members(Rfq r) {
+        return r.getClasses().stream().mapToInt(RfqClass::totalMembers).sum();
+    }
+
+    /** A quote is stale when the client changed the request after the insurer priced it. */
+    public static boolean isStale(Quote q) {
+        return q.getRfqRevision() < q.getRfq().getRevision();
     }
 
     /** Annual premium excluding VAT for the members the quote actually prices. */

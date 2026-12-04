@@ -39,7 +39,7 @@ export function BenefitEditor({
     const got = value[key];
     if (want == null) return false;
     if (key === "roomType") {
-      const order: RoomType[] = ["WARD", "SHARED", "PRIVATE", "SUITE"];
+      const order: RoomType[] = ["WARD", "SHARED", "SEMI_PRIVATE", "PRIVATE", "SUITE"];
       return got == null || order.indexOf(got as RoomType) < order.indexOf(want as RoomType);
     }
     if (typeof want === "boolean") return want && got !== true;

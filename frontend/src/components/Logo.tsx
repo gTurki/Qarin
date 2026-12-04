@@ -1,12 +1,15 @@
 import Link from "next/link";
 
-export function Logo({ light = false }: { light?: boolean }) {
+export function Logo({ light = false, sub }: { light?: boolean; sub?: string }) {
   return (
-    <Link href="/" className="flex items-center gap-2">
-      <span className={`grid h-9 w-9 place-items-center rounded-xl text-lg font-bold ${light ? "bg-white text-ink" : "bg-ink text-white"}`}>
+    <Link href="/" className="flex items-center gap-3" style={{ color: "inherit" }}>
+      <span className={`grid h-10 w-10 place-items-center rounded-[10px] text-xl font-bold ${light ? "bg-white text-brand" : "bg-brand text-white"}`}>
         ق
       </span>
-      <span className={`text-xl font-bold ${light ? "text-white" : "text-ink"}`}>قارِن</span>
+      <span className="leading-tight">
+        <span className={`block text-xl font-bold ${light ? "text-white" : "text-ink"}`}>قارن</span>
+        {sub && <span className={`block text-[13px] ${light ? "text-white/80" : "text-muted"}`}>{sub}</span>}
+      </span>
     </Link>
   );
 }

@@ -132,6 +132,7 @@ public class AiService {
             base *= switch (b.getRoomType() == null ? RoomType.SHARED : b.getRoomType()) {
                 case WARD -> 0.6;
                 case SHARED -> 0.75;
+                case SEMI_PRIVATE -> 1.05;
                 case PRIVATE -> 1.45;
                 case SUITE -> 2.1;
             };

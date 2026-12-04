@@ -1,5 +1,5 @@
 export type Role = "CLIENT" | "INSURER" | "BROKER" | "REGULATOR";
-export type RoomType = "WARD" | "SHARED" | "PRIVATE" | "SUITE";
+export type RoomType = "WARD" | "SHARED" | "SEMI_PRIVATE" | "PRIVATE" | "SUITE";
 export type RfqStatus = "DRAFT" | "OPEN" | "CLOSED" | "AWARDED";
 
 export interface User {
@@ -53,6 +53,7 @@ export interface RfqClass {
   children: number;
   seniors: number;
   totalMembers: number;
+  pickedQuoteId: number | null;
 }
 
 export interface Rfq {
@@ -60,6 +61,7 @@ export interface Rfq {
   reference: string;
   title: string;
   status: RfqStatus;
+  revision: number;
   companyName: string;
   sector: string;
   city: string;
@@ -79,6 +81,7 @@ export interface QuoteClass {
   id: number;
   rfqClassId: number;
   rfqClassName: string;
+  insurerClassName: string | null;
   networkName: string | null;
   benefits: Benefits;
   hospitals: Hospital[];
@@ -102,6 +105,11 @@ export interface Quote {
   submittedAt: string;
   classes: QuoteClass[];
   totalPremium: number;
+  rfqRevision: number;
+  membersAtSubmit: number;
+  currentRevision: number;
+  currentMembers: number;
+  stale: boolean;
 }
 
 export type Severity = "RED" | "ORANGE" | "GREEN";
@@ -134,12 +142,14 @@ export interface HospitalCell {
 export interface ClassComparison {
   rfqClassId: number;
   className: string;
+  insurerClassName: string | null;
   networkName: string | null;
   premium: number;
   requestedMembers: number;
   coveredMembers: number;
   benefits: BenefitCell[];
   hospitals: HospitalCell[];
+  picked: boolean;
 }
 
 export interface QuoteComparison {
@@ -161,6 +171,9 @@ export interface QuoteComparison {
   exclusions: string | null;
   notes: string | null;
   awarded: boolean;
+  rfqRevision: number;
+  membersAtSubmit: number;
+  stale: boolean;
 }
 
 export interface Comparison {
@@ -245,3 +258,8 @@ export interface RealRequest {
   offers: RealOffer[]; classes: RealClassMatrix[]; headlineAr: string;
 }
 export interface RealOverview { sourceAr: string; requests: RealRequest[] }
+
+// ---- Member list upload (POST /client/census/check)
+export interface CensusClass { name: string; employees: number; spouses: number; children: number; seniors: number; total: number }
+export interface CensusIssue { key: string; severity: "WARN" | "INFO"; titleAr: string; detailAr: string; count: number; rows: number[] }
+export interface CensusResult { fileName: string; total: number; classes: CensusClass[]; issues: CensusIssue[]; skippedRows: number }
