@@ -48,6 +48,9 @@ public class Quote {
 
     /** The client asked this insurer to negotiate (cleared when the insurer resubmits). */
     private boolean negotiationRequested;
+
+    /** The insurer's own offer document; the comparison fields are read from it. */
+    private String offerFileName;
     @Column(length = 1000)
     private String negotiationNote;
 

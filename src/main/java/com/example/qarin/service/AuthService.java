@@ -35,27 +35,17 @@ public class AuthService {
         return new AuthResponse(jwt.issue(u.getId(), u.getEmail(), u.getRole().name()), toDto(u));
     }
 
-    /** Self-service sign-up is for employers only; insurer and regulator accounts are provisioned. */
+    /** Accounts are provisioned by Qarin; users replace the initial password after signing in. */
     @Transactional
-    public AuthResponse registerClient(RegisterRequest req) {
-        if (users.findByEmailIgnoreCase(req.email().trim()).isPresent()) {
-            throw new ApiException(HttpStatus.CONFLICT, "البريد مسجل مسبقاً");
+    public void changePassword(Long userId, ChangePasswordRequest req) {
+        User u = users.findById(userId).orElseThrow(() -> ApiException.notFound("المستخدم"));
+        if (!encoder.matches(req.currentPassword(), u.getPasswordHash())) {
+            throw ApiException.badRequest("كلمة المرور الحالية غير صحيحة");
         }
-        ClientCompany c = new ClientCompany();
-        c.setName(req.companyName());
-        c.setCrNumber(req.crNumber());
-        c.setSector(req.sector());
-        c.setCity(req.city());
-        companies.save(c);
-
-        User u = new User();
-        u.setEmail(req.email().trim().toLowerCase());
-        u.setFullName(req.fullName());
-        u.setPasswordHash(encoder.encode(req.password()));
-        u.setRole(Role.CLIENT);
-        u.setCompany(c);
-        users.save(u);
-        return new AuthResponse(jwt.issue(u.getId(), u.getEmail(), u.getRole().name()), toDto(u));
+        if (req.currentPassword().equals(req.newPassword())) {
+            throw ApiException.badRequest("اختاروا كلمة مرور مختلفة عن الحالية");
+        }
+        u.setPasswordHash(encoder.encode(req.newPassword()));
     }
 
     @Transactional(readOnly = true)

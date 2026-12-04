@@ -78,6 +78,10 @@ export interface Rfq {
   quotesCount: number;
   awardedQuoteId: number | null;
   myQuoteSubmitted: boolean | null;
+  /** Insurers that started pricing and have not sent an offer yet (client view). */
+  pricingCount: number;
+  /** Insurer view: this insurer started pricing (unlocks census and claims). */
+  pricingStarted: boolean | null;
 }
 
 export interface QuoteClass {
@@ -115,6 +119,10 @@ export interface Quote {
   stale: boolean;
   negotiationRequested: boolean;
   negotiationNote: string | null;
+  offerFileName: string | null;
+  rfqStatus: RfqStatus;
+  pickedClasses: number;
+  totalClasses: number;
 }
 
 export interface Profile {

@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Building2, Landmark, ShieldCheck, UserCog } from "lucide-react";
 import { useAuth } from "@/lib/auth";
@@ -65,7 +64,7 @@ export default function LoginPage() {
           {error && <Alert>{error}</Alert>}
           <Button type="submit" disabled={busy} className="w-full py-3">دخول</Button>
           <p className="text-sm text-slate-500">
-            شركة جديدة؟ <Link href="/register" className="font-semibold text-brand">سجّل شركتك</Link>
+            حسابات الشركات وشركات التأمين يجهّزها فريق قارن. غيّروا كلمة المرور بعد أول دخول.
           </p>
         </form>
       </div>

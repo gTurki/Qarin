@@ -19,9 +19,9 @@ public class AuthController {
         return auth.login(req);
     }
 
-    @PostMapping("/register")
-    public AuthResponse register(@Valid @RequestBody RegisterRequest req) {
-        return auth.registerClient(req);
+    @PostMapping("/password")
+    public void changePassword(@Valid @RequestBody ChangePasswordRequest req) {
+        auth.changePassword(Me.get().id(), req);
     }
 
     @GetMapping("/me")

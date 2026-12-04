@@ -35,6 +35,21 @@ public class InsurerController {
         return quotes.rfq(Me.get(), id);
     }
 
+    @PostMapping("/rfqs/{id}/start-pricing")
+    public RfqDto startPricing(@PathVariable Long id) {
+        return quotes.startPricing(Me.get(), id);
+    }
+
+    @GetMapping("/rfqs/{id}/claims")
+    public com.example.qarin.web.ClaimsController.ClaimsSummary claims(@PathVariable Long id) {
+        return quotes.claims(Me.get(), id);
+    }
+
+    @GetMapping("/pricing")
+    public List<RfqDto> pricing() {
+        return quotes.pricing(Me.get());
+    }
+
     @GetMapping("/rfqs/{id}/quote")
     public QuoteDto myQuote(@PathVariable Long id) {
         return quotes.myQuoteFor(Me.get(), id);

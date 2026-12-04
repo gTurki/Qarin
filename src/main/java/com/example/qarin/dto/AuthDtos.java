@@ -12,14 +12,8 @@ public final class AuthDtos {
     public record LoginRequest(@NotBlank @Email String email, @NotBlank String password) {
     }
 
-    public record RegisterRequest(
-            @NotBlank String fullName,
-            @NotBlank @Email String email,
-            @NotBlank @Size(min = 8) String password,
-            @NotBlank String companyName,
-            String crNumber,
-            String sector,
-            String city) {
+    public record ChangePasswordRequest(@NotBlank String currentPassword,
+                                        @NotBlank @Size(min = 8, message = "كلمة المرور 8 أحرف على الأقل") String newPassword) {
     }
 
     public record UserDto(Long id, String email, String fullName, Role role,

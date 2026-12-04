@@ -28,7 +28,7 @@ public final class QuoteDtos {
             BigDecimal rateSenior) {
     }
 
-    public record QuoteRequest(Integer validityDays, String exclusions, String notes,
+    public record QuoteRequest(Integer validityDays, String exclusions, String notes, String offerFileName,
                                @NotEmpty @Valid List<QuoteClassRequest> classes) {
     }
 
@@ -43,6 +43,7 @@ public final class QuoteDtos {
                            String exclusions, String notes, Instant submittedAt,
                            List<QuoteClassDto> classes, BigDecimal totalPremium,
                            int rfqRevision, int membersAtSubmit, int currentRevision, int currentMembers, boolean stale,
-                           boolean negotiationRequested, String negotiationNote) {
+                           boolean negotiationRequested, String negotiationNote,
+                           String offerFileName, String rfqStatus, int pickedClasses, int totalClasses) {
     }
 }

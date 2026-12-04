@@ -2,14 +2,15 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Hospital, Lock, Users } from "lucide-react";
+import { CalendarDays, Layers, Users } from "lucide-react";
 import { api } from "@/lib/api";
 import { useRequireRole } from "@/lib/auth";
-import { date } from "@/lib/format";
+import { date, roomLabels } from "@/lib/format";
 import type { Rfq } from "@/lib/types";
 import { PageHeader, Shell } from "@/components/Shell";
 import { Alert, Badge, Button, Card, Empty, Spinner } from "@/components/ui";
 
+/** Open requests this insurer has not priced yet. Pricing is optional; priced requests move to the offers dashboard. */
 export default function InsurerHome() {
   const { user, ready } = useRequireRole(["INSURER"]);
   const [rfqs, setRfqs] = useState<Rfq[] | null>(null);
@@ -21,31 +22,30 @@ export default function InsurerHome() {
 
   return (
     <Shell ready={ready}>
-      <PageHeader title={`الطلبات المفتوحة · ${user?.insurerName ?? ""}`} sub="كل طلب مكتمل من البداية: المنافع والمستشفيات بالاسم وبيانات الأعضاء." />
-      <div className="mb-6"><Alert tone="blue"><Lock size={14} className="inline" /> أسعار المنافسين سرية. تشوف عروضك أنت فقط، والعميل وحده يشوف كل الأسعار لطلبه.</Alert></div>
+      <PageHeader title={`الطلبات المتاحة · ${user?.insurerName ?? ""}`} sub="استعرضوا الطلبات، وسعّروا اللي يناسبكم. الطلبات اللي سعّرتوها تنتقل لصفحة متابعة عروضي." />
       {error && <Alert>{error}</Alert>}
       {!rfqs && !error && <Spinner />}
-      {rfqs?.length === 0 && <Empty title="لا توجد طلبات مفتوحة حالياً" />}
+      {rfqs?.length === 0 && <Empty title="ما فيه طلبات متاحة حاليًا">الطلبات اللي سعّرتوها موجودة في متابعة عروضي.</Empty>}
       <div className="grid gap-4 md:grid-cols-2">
         {rfqs?.map((r) => {
-          const hospitals = new Set(r.classes.flatMap((c) => c.hospitals.map((h) => h.id))).size;
+          const rooms = [...new Set(r.classes.map((c) => roomLabels[c.benefits.roomType ?? "SHARED"]))].join("، ");
           return (
             <Card key={r.id} className="flex flex-col">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <div className="font-bold text-ink">{r.title}</div>
-                  <div className="text-sm text-slate-500">{r.companyName} · {r.sector} · {r.city}</div>
+                  <div className="text-[13px] text-muted" dir="ltr" style={{ textAlign: "right" }}>{r.reference}</div>
+                  <div className="text-lg font-bold">{r.companyName}</div>
+                  <div className="text-sm text-muted">{r.city} · بداية الوثيقة {date(r.policyStart)}</div>
                 </div>
-                {r.myQuoteSubmitted ? <Badge tone="green">تم التسعير</Badge> : <Badge tone="amber">بانتظار تسعيرك</Badge>}
+                {r.pricingStarted && <Badge tone="blue">جاري التسعير</Badge>}
               </div>
-              <div className="mt-4 flex flex-wrap gap-4 text-sm text-slate-600">
+              <div className="mt-4 flex flex-wrap gap-4 text-sm text-ink-soft">
                 <span className="flex items-center gap-1"><Users size={16} /> {r.totalMembers} عضو</span>
-                <span className="flex items-center gap-1"><Hospital size={16} /> {hospitals} مستشفى</span>
-                <span>{r.classes.length} فئات</span>
-                <span>آخر موعد {date(r.deadline)}</span>
+                <span className="flex items-center gap-1"><Layers size={16} /> {r.classes.length} فئات · {rooms}</span>
+                <span className="flex items-center gap-1"><CalendarDays size={16} /> آخر موعد {date(r.deadline)}</span>
               </div>
               <Link href={`/insurer/rfqs/${r.id}`} className="mt-4">
-                <Button className="w-full" variant={r.myQuoteSubmitted ? "secondary" : "primary"}>{r.myQuoteSubmitted ? "عرض/تعديل التسعير" : "سعّر الطلب"}</Button>
+                <Button className="w-full" variant={r.pricingStarted ? "primary" : "outline"}>{r.pricingStarted ? "متابعة التسعير" : "استعراض الطلب"}</Button>
               </Link>
             </Card>
           );

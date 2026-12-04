@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import { BarChart3, Building2, FileText, Landmark, LogOut } from "lucide-react";
+import { BarChart3, Building2, FileText, KeyRound, Landmark, LogOut } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { roleLabels } from "@/lib/format";
 import { Logo } from "./Logo";
@@ -19,9 +19,9 @@ const links = {
     { href: "/insights", label: "مؤشرات الوثيقة", icon: BarChart3 },
   ],
   INSURER: [
-    { href: "/insurer", label: "الطلبات المفتوحة", icon: Building2 },
-    { href: "/insurer/quotes", label: "عروضي", icon: FileText },
-    { href: "/insights", label: "مستوى المنافع في السوق", icon: BarChart3 },
+    { href: "/insurer", label: "الطلبات المتاحة", icon: Building2 },
+    { href: "/insurer/quotes", label: "متابعة عروضي", icon: FileText },
+    { href: "/insights", label: "أداء العملاء", icon: BarChart3 },
   ],
   REGULATOR: [
     { href: "/regulator", label: "لوحة الهيئة", icon: Landmark },
@@ -83,6 +83,7 @@ export function Shell({ children, ready = true, badge }: { children: ReactNode; 
                   </Link>
                 ) : <div className="flex items-center gap-2">{inner}</div>;
               })()}
+              <Link href="/account/password" title="تغيير كلمة المرور" className="rounded-lg p-2 text-muted hover:bg-canvas"><KeyRound size={18} /></Link>
               <button onClick={logout} title="تسجيل الخروج" className="rounded-lg p-2 text-muted hover:bg-canvas">
                 <LogOut size={18} />
               </button>

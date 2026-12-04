@@ -57,6 +57,7 @@ public final class RfqDtos {
                          String claimsFileName, LocalDate claimsFrom, LocalDate claimsTo,
                          Instant createdAt, Instant publishedAt,
                          List<RfqClassDto> classes, int totalMembers, int quotesCount,
-                         Long awardedQuoteId, Boolean myQuoteSubmitted) {
+                         Long awardedQuoteId, Boolean myQuoteSubmitted,
+                         int pricingCount, Boolean pricingStarted) {
     }
 }

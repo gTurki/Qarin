@@ -61,6 +61,9 @@ public class Rfq {
     @OneToMany(mappedBy = "rfq", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Quote> quotes = new ArrayList<>();
 
+    @OneToMany(mappedBy = "rfq", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<PricingIntent> pricingIntents = new ArrayList<>();
+
     @ManyToOne(fetch = FetchType.LAZY)
     private Quote awardedQuote;
 }

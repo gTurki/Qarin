@@ -10,7 +10,6 @@ interface AuthState {
   user: User | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<User>;
-  register: (data: Record<string, string>) => Promise<User>;
   logout: () => void;
 }
 
@@ -35,12 +34,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return res.user;
   }, []);
 
-  const register = useCallback(async (data: Record<string, string>) => {
-    const res = await post<{ token: string; user: User }>("/auth/register", data);
-    setToken(res.token);
-    setUser(res.user);
-    return res.user;
-  }, []);
 
   const logout = useCallback(() => {
     setToken(null);
@@ -48,7 +41,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     window.location.href = "/";
   }, []);
 
-  return <AuthContext.Provider value={{ user, loading, login, register, logout }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ user, loading, login, logout }}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {

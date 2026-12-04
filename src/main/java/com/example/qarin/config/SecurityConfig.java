@@ -33,7 +33,7 @@ public class SecurityConfig {
                 .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                        .requestMatchers("/api/auth/login", "/api/auth/register", "/api/health", "/error").permitAll()
+                        .requestMatchers("/api/auth/login", "/api/health", "/error").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/hospitals/**", "/api/insurers/**").permitAll()
                         .requestMatchers("/api/client/**").hasAnyRole("CLIENT", "BROKER")
                         .requestMatchers("/api/insurer/**").hasRole("INSURER")

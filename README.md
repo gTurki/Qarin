@@ -98,7 +98,8 @@ network membership in the demo is invented.
 
 | Method | Path | Role |
 |---|---|---|
-| POST | `/api/auth/login`, `/api/auth/register` | public |
+| POST | `/api/auth/login` | public |
+| POST | `/api/auth/password` | any signed-in user |
 | GET | `/api/hospitals`, `/api/insurers` | public |
 | GET/POST | `/api/client/rfqs` | client, broker |
 | GET/PUT | `/api/client/rfqs/{id}` | client, broker |
@@ -111,6 +112,8 @@ network membership in the demo is invented.
 | GET | `/api/client/rfqs/{id}/comparison`, `/summary` | client, broker |
 | GET | `/api/insurer/rfqs`, `/api/insurer/rfqs/{id}` | insurer |
 | GET/POST | `/api/insurer/rfqs/{id}/quote` | insurer |
+| POST | `/api/insurer/rfqs/{id}/start-pricing` | insurer |
+| GET | `/api/insurer/rfqs/{id}/claims`, `/api/insurer/pricing` | insurer |
 | GET | `/api/insurer/rfqs/{id}/price-suggestion` | insurer |
 | POST | `/api/insurer/extract` (multipart PDF) | insurer |
 | GET | `/api/insights/market` | any signed-in user (no prices) |
@@ -124,6 +127,14 @@ network membership in the demo is invented.
 - Member counts come from the Excel census only. After a request is open, a change of more than 10% in members needs a new request.
 - Benefit floors: maternity is mandatory (min SAR 15,000), dental min SAR 2,000, optical min SAR 400, co-pay 0/5/10/15/20% with a per-visit cap of SAR 50 to 300 (locked at 0 with Nil co-pay).
 - The first request is free; later requests carry a symbolic fee (shown, not charged, in the prototype).
+
+## Insurer rules
+
+- Insurers never see the client's name (only sector and region), so all contact goes through Qarin.
+- Pricing is optional. An insurer reviews the requested benefits per class, then presses "سعّر الطلب" to unlock the census, last year's table of benefits and the claims history; the client then sees that insurer as pricing.
+- An offer is the insurer's PDF plus a total it types itself. Classes, networks and benefits are read from the PDF (offline, the offer is recorded against the requested benefits and the total is spread per member).
+- Priced requests leave the available list and move to the offers dashboard: pricing, waiting for the client, won, partly won, not selected.
+- There is no self sign-up. Qarin provisions accounts; users change the password from the key icon in the header.
 
 ## Prototype limits
 

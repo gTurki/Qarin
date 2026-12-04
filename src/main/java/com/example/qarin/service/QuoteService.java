@@ -6,6 +6,7 @@ import com.example.qarin.dto.QuoteDtos.QuoteDto;
 import com.example.qarin.dto.QuoteDtos.QuoteRequest;
 import com.example.qarin.dto.RfqDtos.RfqDto;
 import com.example.qarin.repo.HospitalRepository;
+import com.example.qarin.repo.PricingIntentRepository;
 import com.example.qarin.repo.InsurerRepository;
 import com.example.qarin.repo.QuoteRepository;
 import com.example.qarin.repo.RfqRepository;
@@ -34,7 +35,11 @@ public class QuoteService {
     private final InsurerRepository insurers;
     private final HospitalRepository hospitals;
 
-    public QuoteService(RfqRepository rfqs, QuoteRepository quotes, InsurerRepository insurers, HospitalRepository hospitals) {
+    private final PricingIntentRepository intents;
+
+    public QuoteService(RfqRepository rfqs, QuoteRepository quotes, InsurerRepository insurers, HospitalRepository hospitals,
+                        PricingIntentRepository intents) {
+        this.intents = intents;
         this.rfqs = rfqs;
         this.quotes = quotes;
         this.insurers = insurers;
@@ -44,17 +49,58 @@ public class QuoteService {
     @Transactional(readOnly = true)
     public List<RfqDto> marketplace(CurrentUser me) {
         Long insurerId = requireInsurer(me);
+        // Requests this insurer already priced move to its offers dashboard.
         Set<Long> quoted = quotes.findByInsurerIdOrderBySubmittedAtDesc(insurerId).stream()
+                .filter(q -> q.getStatus() != QuoteStatus.WITHDRAWN)
                 .map(q -> q.getRfq().getId()).collect(Collectors.toSet());
         return rfqs.findByStatusInOrderByPublishedAtDesc(List.of(RfqStatus.OPEN)).stream()
-                .map(r -> Mappers.rfq(r, quoted.contains(r.getId()), false)).toList();
+                .filter(r -> !quoted.contains(r.getId()))
+                .map(r -> Mappers.rfqForInsurer(r, insurerId)).toList();
     }
 
     @Transactional(readOnly = true)
     public RfqDto rfq(CurrentUser me, Long rfqId) {
         Long insurerId = requireInsurer(me);
         Rfq r = visibleRfq(rfqId, insurerId);
-        return Mappers.rfq(r, quotes.findByRfqIdAndInsurerId(rfqId, insurerId).isPresent(), false);
+        return Mappers.rfqForInsurer(r, insurerId);
+    }
+
+    /** The insurer chose to price this request: unlocks census and claims, and the client sees it is being priced. */
+    @Transactional
+    public RfqDto startPricing(CurrentUser me, Long rfqId) {
+        Long insurerId = requireInsurer(me);
+        Rfq r = visibleRfq(rfqId, insurerId);
+        if (r.getStatus() != RfqStatus.OPEN) {
+            throw ApiException.badRequest("الطلب مغلق ولا يقبل عروضاً");
+        }
+        if (intents.findByRfqIdAndInsurerId(rfqId, insurerId).isEmpty()) {
+            PricingIntent p = new PricingIntent();
+            p.setRfq(r);
+            p.setInsurer(insurers.getReferenceById(insurerId));
+            p.setStartedAt(Instant.now());
+            r.getPricingIntents().add(p);
+        }
+        return Mappers.rfqForInsurer(r, insurerId);
+    }
+
+    /** Requests this insurer is pricing but has not sent an offer for. */
+    @Transactional(readOnly = true)
+    public List<RfqDto> pricing(CurrentUser me) {
+        Long insurerId = requireInsurer(me);
+        return rfqs.findByStatusInOrderByPublishedAtDesc(List.of(RfqStatus.OPEN)).stream()
+                .map(r -> Mappers.rfqForInsurer(r, insurerId))
+                .filter(d -> Boolean.TRUE.equals(d.pricingStarted()) && !Boolean.TRUE.equals(d.myQuoteSubmitted())).toList();
+    }
+
+    /** Claims history, only after the insurer started pricing. */
+    @Transactional(readOnly = true)
+    public com.example.qarin.web.ClaimsController.ClaimsSummary claims(CurrentUser me, Long rfqId) {
+        Long insurerId = requireInsurer(me);
+        Rfq r = visibleRfq(rfqId, insurerId);
+        if (!Boolean.TRUE.equals(Mappers.rfqForInsurer(r, insurerId).pricingStarted())) {
+            throw ApiException.forbidden();
+        }
+        return com.example.qarin.web.ClaimsController.demo(r.getClaimsFileName(), r.getClaimsFrom(), r.getClaimsTo(), r.getPolicyStart(), Mappers.members(r));
     }
 
     @Transactional(readOnly = true)
@@ -97,6 +143,14 @@ public class QuoteService {
         q.setRfqRevision(r.getRevision());
         q.setMembersAtSubmit(Mappers.members(r));
         q.setNegotiationRequested(false);
+        if (req.offerFileName() != null && !req.offerFileName().isBlank()) q.setOfferFileName(req.offerFileName().trim());
+        if (intents.findByRfqIdAndInsurerId(rfqId, insurerId).isEmpty()) {
+            PricingIntent p = new PricingIntent();
+            p.setRfq(r);
+            p.setInsurer(insurers.getReferenceById(insurerId));
+            p.setStartedAt(Instant.now());
+            r.getPricingIntents().add(p);
+        }
         if (q.getId() != null) {
             quotes.saveAndFlush(q);
         }

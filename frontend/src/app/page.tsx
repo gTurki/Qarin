@@ -12,7 +12,7 @@ const steps = [
 const value = [
   { icon: Building2, who: "الشركة (العميل)", what: "طلب واحد بدل عشرة، ومقارنة عادلة، وما فيه مفاجآت بعد التعاقد." },
   { icon: Users, who: "الموظفين", what: "يحصلون على المستشفيات والمنافع اللي تعاقدت عليها شركتهم فعلاً." },
-  { icon: Scale, who: "شركات التأمين", what: "طلبات واضحة ومكتملة من البداية، ووقت أقل في التوضيح، ورؤية لمستوى المنافع في السوق." },
+  { icon: Scale, who: "شركات التأمين", what: "طلبات واضحة ومكتملة من البداية، ووقت أقل في التوضيح، ومتابعة أداء عملائهم." },
   { icon: Landmark, who: "هيئة التأمين", what: "شكاوى أقل، وشفافية أعلى، وبيانات عن السوق تساعد في الرقابة." },
 ];
 
@@ -24,7 +24,6 @@ export default function Home() {
           <Logo light />
           <div className="flex gap-2">
             <Link href="/login" className="rounded-xl px-4 py-2 text-sm font-semibold hover:bg-white/10">تسجيل الدخول</Link>
-            <Link href="/register" className="rounded-xl bg-brand px-4 py-2 text-sm font-semibold hover:bg-brand-dark">سجّل شركتك</Link>
           </div>
         </div>
         <div className="mx-auto grid max-w-7xl gap-10 px-4 pb-20 pt-10 md:grid-cols-2 md:items-center">
@@ -92,8 +91,8 @@ export default function Home() {
           <div className="mx-auto mt-10 flex max-w-3xl items-start gap-3 rounded-2xl bg-ink p-6 text-white">
             <Lock className="mt-1 shrink-0 text-amber" />
             <div>
-              <div className="font-bold">منافسة عادلة: المنافع مكشوفة، والأسعار سرية</div>
-              <p className="mt-1 text-sm text-white/75">كل شركة تأمين تشوف مستوى المنافع في السوق، لكن ما تشوف أسعار منافسيها. العميل وحده يشوف كل الأسعار لطلبه هو.</p>
+              <div className="font-bold">كل التواصل عبر قارن</div>
+              <p className="mt-1 text-sm text-white/75">شركات التأمين ما تشوف اسم العميل، وبيانات الموظفين والمطالبات تظهر لها بس لما تقرر تسعّر. العميل وحده يشوف كل العروض.</p>
             </div>
           </div>
         </div>

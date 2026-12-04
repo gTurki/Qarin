@@ -86,7 +86,7 @@ export default function RfqPage() {
         </>} />
         {error && <Alert>{error}</Alert>}
         <Empty title={rfq.status === "DRAFT" ? "الطلب مسودة" : "بانتظار عروض شركات التأمين"}>
-          {rfq.status === "DRAFT" ? "أرسلوا الطلب ليوصل لكل شركات التأمين المشاركة بنفس الصيغة." : "تظهر المقارنة هنا تلقائيًا أول ما يوصل أول عرض."}
+          {rfq.status === "DRAFT" ? "أرسلوا الطلب ليوصل لكل شركات التأمين المشاركة بنفس الصيغة." : `${rfq.pricingCount ? `${rfq.pricingCount} من شركات التأمين جاري التسعير الآن. ` : ""}تظهر المقارنة هنا تلقائيًا أول ما يوصل أول عرض.`}
         </Empty>
         <div className="grid gap-4 md:grid-cols-2">
           {rfq.classes.map((c) => (
@@ -117,7 +117,7 @@ export default function RfqPage() {
       {error && <Alert>{error}</Alert>}
       <ComparisonBoard
         title={rfq.title}
-        sub={<span className="flex flex-col gap-1">{header}<span>{quotes.length} عروض على طلبكم · كل عرض مقارن بطلبكم فئة بفئة، والقرار لكم</span></span>}
+        sub={<span className="flex flex-col gap-1">{header}<span>{quotes.length} عروض على طلبكم{rfq.pricingCount > 0 && <b className="text-up"> · {rfq.pricingCount === 1 ? "شركة تأمين" : `${rfq.pricingCount} شركات تأمين`} جاري التسعير الآن</b>} · كل عرض مقارن بطلبكم فئة بفئة، والقرار لكم</span></span>}
         headline={data.headlineAr}
         headlineDanger={quotes.some((q) => q.quoteId === data.cheapestTotalQuoteId && q.redFlags > 0 && q.quoteId !== data.recommendedQuoteId)}
         banner={banner}

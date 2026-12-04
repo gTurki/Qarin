@@ -206,8 +206,8 @@ public class AiService {
     /** Sends a quotation PDF to the model service and returns its structured draft as-is. */
     public Map<String, Object> extract(MultipartFile file) {
         if (modelUrl.isEmpty()) {
-            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,
-                    "خدمة استخراج العروض غير مربوطة بعد. اضبط QARIN_AI_URL لتفعيلها.");
+            // Offline prototype: accept the document; the offer is recorded against the requested benefits and hospitals.
+            return Map.of("fallback", true, "fileName", Optional.ofNullable(file.getOriginalFilename()).orElse("quote.pdf"));
         }
         try {
             LinkedMultiValueMap<String, Object> form = new LinkedMultiValueMap<>();

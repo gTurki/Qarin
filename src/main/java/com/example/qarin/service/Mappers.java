@@ -42,7 +42,42 @@ public final class Mappers {
                 r.getClaimsFileName(), r.getClaimsFrom(), r.getClaimsTo(), r.getCreatedAt(), r.getPublishedAt(),
                 r.getClasses().stream().map(Mappers::rfqClass).toList(), members,
                 includeQuoteCount ? (int) r.getQuotes().stream().filter(q -> q.getStatus() != QuoteStatus.WITHDRAWN).count() : 0,
-                r.getAwardedQuote() == null ? null : r.getAwardedQuote().getId(), myQuoteSubmitted);
+                r.getAwardedQuote() == null ? null : r.getAwardedQuote().getId(), myQuoteSubmitted,
+                pricingNow(r), null);
+    }
+
+    /** Insurers that started pricing and have not sent an offer yet. */
+    public static int pricingNow(Rfq r) {
+        return (int) r.getPricingIntents().stream()
+                .filter(p -> r.getQuotes().stream().noneMatch(q -> q.getInsurer().getId().equals(p.getInsurer().getId())
+                        && q.getStatus() != QuoteStatus.WITHDRAWN))
+                .count();
+    }
+
+    /** Clients stay anonymous to insurers, so all contact goes through the platform. */
+    public static String anonymousClient(Rfq r) {
+        String sector = r.getCompany().getSector();
+        return "عميل" + (sector == null || sector.isBlank() ? "" : " · " + sector);
+    }
+
+    /**
+     * The insurer's view of a request: no client name, and the census and claims history only after the
+     * insurer chose to price it.
+     */
+    public static RfqDto rfqForInsurer(Rfq r, Long insurerId) {
+        boolean quoted = r.getQuotes().stream().anyMatch(q -> q.getInsurer().getId().equals(insurerId) && q.getStatus() != QuoteStatus.WITHDRAWN);
+        boolean started = quoted || r.getPricingIntents().stream().anyMatch(p -> p.getInsurer().getId().equals(insurerId));
+        ClientCompany c = r.getCompany();
+        List<RfqClassDto> classes = r.getClasses().stream().map(x -> started
+                ? new RfqClassDto(x.getId(), x.getName(), x.getBenefits(), hospitals(x.getHospitals()),
+                        x.getEmployees(), x.getSpouses(), x.getChildren(), x.getSeniors(), x.totalMembers(), null)
+                : new RfqClassDto(x.getId(), x.getName(), x.getBenefits(), hospitals(x.getHospitals()),
+                        0, 0, 0, 0, x.totalMembers(), null)).toList();
+        return new RfqDto(r.getId(), r.getReference(), r.getTitle(), r.getStatus(), r.getRevision(),
+                anonymousClient(r), c.getSector(), c.getCity(),
+                r.getPolicyStart(), r.getDeadline(), null,
+                started ? r.getClaimsFileName() : null, started ? r.getClaimsFrom() : null, started ? r.getClaimsTo() : null,
+                r.getCreatedAt(), r.getPublishedAt(), classes, members(r), 0, null, quoted, 0, started);
     }
 
     public static QuoteDto quote(Quote q) {
@@ -51,11 +86,13 @@ public final class Mappers {
                 qc.getId(), qc.getRfqClass().getId(), qc.getRfqClass().getName(), qc.getInsurerClassName(), qc.getNetworkName(),
                 qc.getBenefits(), hospitals(qc.getHospitals()),
                 qc.getRateEmployee(), qc.getRateSpouse(), qc.getRateChild(), qc.getRateSenior())).toList();
-        return new QuoteDto(q.getId(), r.getId(), r.getReference(), r.getTitle(), r.getCompany().getName(),
+        int picked = (int) r.getClasses().stream().filter(c -> c.getPickedQuote() != null && c.getPickedQuote().getId().equals(q.getId())).count();
+        return new QuoteDto(q.getId(), r.getId(), r.getReference(), r.getTitle(), anonymousClient(r),
                 insurer(q.getInsurer()), q.getStatus(), q.getValidityDays(), q.getExclusions(), q.getNotes(),
                 q.getSubmittedAt(), classes, premium(q),
                 q.getRfqRevision(), q.getMembersAtSubmit(), r.getRevision(), members(r), isStale(q),
-                q.isNegotiationRequested(), q.getNegotiationNote());
+                q.isNegotiationRequested(), q.getNegotiationNote(),
+                q.getOfferFileName(), r.getStatus().name(), picked, r.getClasses().size());
     }
 
     public static int members(Rfq r) {

@@ -292,6 +292,17 @@ public class DataSeeder implements ApplicationRunner {
                 r.setClaimsTo(java.time.LocalDate.of(2026, 11, 30));
             }
         }
+        // Demo: رواء has started pricing the open request but has not sent an offer yet.
+        insurers.findAll().stream().filter(i -> "Rawa Insurance".equals(i.getNameEn())).findFirst().ifPresent(rawa ->
+                rfqs.findAll().stream().filter(r -> r.getStatus() == RfqStatus.OPEN && !r.getQuotes().isEmpty())
+                        .filter(r -> r.getPricingIntents().stream().noneMatch(p -> p.getInsurer().getId().equals(rawa.getId())))
+                        .forEach(r -> {
+                            PricingIntent p = new PricingIntent();
+                            p.setRfq(r);
+                            p.setInsurer(rawa);
+                            p.setStartedAt(java.time.Instant.now());
+                            r.getPricingIntents().add(p);
+                        }));
         // Founding dates: Masar is an established company (30-month claims rule), Khaleej is young (exempt).
         for (ClientCompany c : companies.findAll()) {
             if (c.getFoundedOn() != null) continue;

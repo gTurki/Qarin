@@ -71,7 +71,8 @@ function Tracker({ rfq }: { rfq: Rfq }) {
   const stages = [
     { label: "إنشاء الطلب", done: true, note: date(rfq.createdAt) },
     { label: "إرسال لشركات التأمين", done: rfq.status !== "DRAFT", note: rfq.publishedAt ? date(rfq.publishedAt) : "بانتظار الاعتماد" },
-    { label: "استلام العروض", done: rfq.quotesCount > 0, note: rfq.quotesCount ? `${rfq.quotesCount} عروض` : rfq.status === "DRAFT" ? "—" : "بانتظار أول عرض" },
+    { label: "استلام العروض", done: rfq.quotesCount > 0,
+      note: [rfq.quotesCount ? `${rfq.quotesCount} عروض` : rfq.status === "DRAFT" ? "—" : "بانتظار أول عرض", rfq.pricingCount ? `${rfq.pricingCount} جاري التسعير` : null].filter(Boolean).join(" · ") },
     { label: "اختيار العروض", done: picked === rfq.classes.length && picked > 0, note: `${picked} من ${rfq.classes.length} فئات` },
     { label: "الترسية", done: rfq.status === "AWARDED", note: rfq.status === "AWARDED" ? "تمت" : `قبل ${date(rfq.policyStart)}` },
   ];
@@ -111,7 +112,7 @@ function Tracker({ rfq }: { rfq: Rfq }) {
 
       <div className="grid gap-3 sm:grid-cols-4">
         <Fact label="الأعضاء" value={String(rfq.totalMembers)} />
-        <Fact label="العروض المستلمة" value={String(rfq.quotesCount)} strong />
+        <Fact label="العروض المستلمة" value={rfq.pricingCount ? `${rfq.quotesCount} + ${rfq.pricingCount} قيد التسعير` : String(rfq.quotesCount)} strong />
         <Fact label="بداية الوثيقة" value={date(rfq.policyStart)} />
         <Fact label="آخر موعد للعروض" value={daysLeft != null && daysLeft >= 0 ? `بعد ${daysLeft} يوم` : date(rfq.deadline)} />
       </div>
