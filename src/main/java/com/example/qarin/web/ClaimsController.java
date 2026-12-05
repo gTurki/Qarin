@@ -40,11 +40,35 @@ public class ClaimsController {
     /** Fixed demo extraction (the prototype does not parse the report). */
     public static ClaimsSummary demo(String name, LocalDate from, LocalDate to, LocalDate policyStart, int members) {
         long months = from == null || to == null ? 0 : java.time.temporal.ChronoUnit.MONTHS.between(from, to.plusDays(1));
+        // One row per calendar year of the claims period; a partial year shows how many months it covers,
+        // so the rows always add up to the period (e.g. Jun 2024 to Nov 2026 = 7 + 12 + 11 = 30 months).
+        List<ClaimsYear> years = new java.util.ArrayList<>();
+        if (from != null && to != null) {
+            for (int y = from.getYear(); y <= to.getYear(); y++) {
+                int first = y == from.getYear() ? from.getMonthValue() : 1;
+                int last = y == to.getYear() ? to.getMonthValue() : 12;
+                int n = last - first + 1;
+                int premium = (int) Math.round(annualPremium(y) * n / 12.0 / 1000.0) * 1000;
+                int loss = lossRatio(y);
+                String label = n == 12 ? String.valueOf(y) : y + " (" + monthsAr(n) + ")";
+                years.add(new ClaimsYear(label, premium, (int) Math.round(premium * loss / 100.0 / 100.0) * 100, loss));
+            }
+        }
+        ClaimsYear latest = years.isEmpty() ? new ClaimsYear("", 4_870_000, 3_912_400, 80) : years.get(years.size() - 1);
         return new ClaimsSummary(name, "النخيل للتأمين", from, to, months, policyStart, members,
-                3_912_400, 4_870_000, 80,
-                List.of(new ClaimsYear("2024 (6 أشهر)", 2_210_000, 1_524_300, 69),
-                        new ClaimsYear("2025", 4_520_000, 3_701_900, 82),
-                        new ClaimsYear("2026 (11 شهر)", 4_870_000, 3_912_400, 80)),
-                true);
+                latest.claimsPaid(), latest.premium(), latest.lossRatioPercent(), years, true);
+    }
+
+    private static long annualPremium(int year) {
+        return year <= 2024 ? 4_420_000 : year == 2025 ? 4_520_000 : 5_310_000;
+    }
+
+    private static int lossRatio(int year) {
+        return year <= 2024 ? 69 : year == 2025 ? 82 : 80;
+    }
+
+    /** "شهر واحد"، "شهران"، "7 أشهر"، "11 شهرًا". */
+    private static String monthsAr(int n) {
+        return n == 1 ? "شهر واحد" : n == 2 ? "شهران" : n <= 10 ? n + " أشهر" : n + " شهرًا";
     }
 }
