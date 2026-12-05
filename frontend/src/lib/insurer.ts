@@ -42,6 +42,21 @@ export function dayText(d: number | null): string {
   return `${d} يومًا`;
 }
 
+/** "متبقٍ 9 أيام · ينتهي في 2026/12/14", or that the date has passed. */
+export function timeLeft(iso: string | null | undefined, now: number, ends = "ينتهي"): string {
+  if (!iso) return "—";
+  const d = daysUntil(iso, now);
+  const end = iso.slice(0, 10).replace(/-/g, "/");
+  if (d != null && d < 0) return `انتهى في ${end}`;
+  return `متبقٍ ${dayText(d)} · ${ends} في ${end}`;
+}
+
+/** Short form for tiles that already show the date: "متبقٍ 9 أيام". */
+export function leftShort(iso: string | null | undefined, now: number): string {
+  const d = daysUntil(iso, now);
+  return d == null ? "—" : d < 0 ? "انتهى الموعد" : `متبقٍ ${dayText(d)}`;
+}
+
 export function sizeOf(members: number): string {
   return members < 100 ? "صغيرة (أقل من 100)" : members < 250 ? "متوسطة (100–249)" : "كبيرة (250+)";
 }

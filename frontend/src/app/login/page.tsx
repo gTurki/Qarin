@@ -63,7 +63,7 @@ export default function LoginPage() {
           {error && <Alert>{error}</Alert>}
           <Button type="submit" disabled={busy} className="w-full py-3">دخول</Button>
           <p className="text-sm text-slate-500">
-            حسابات الشركات وشركات التأمين يجهّزها فريق قارن. غيّروا كلمة المرور بعد أول دخول.
+            يُنشئ فريق قارن حسابات الشركات وشركات التأمين. يُرجى تغيير كلمة المرور بعد أول دخول.
           </p>
         </form>
       </div>

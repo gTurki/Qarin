@@ -54,7 +54,7 @@ export default function ProfilePage() {
 
   return (
     <Shell ready={ready}>
-      <PageHeader title="ملف الشركة" sub="تعبّونها مرة وحدة، وتنضاف تلقائيًا لكل طلب جديد." />
+      <PageHeader title="ملف الشركة" sub="تُعبّأ مرة واحدة، وتُضاف تلقائيًا إلى كل طلب جديد." />
       {error && <Alert>{error}</Alert>}
       {saved && <Alert tone="green">تم حفظ بيانات الشركة.</Alert>}
 
@@ -91,12 +91,12 @@ export default function ProfilePage() {
             <div className="text-lg font-bold">عمر الشركة: {ageText(p.ageMonths)} (تأسست {date(p.foundedOn)})</div>
             {p.exemptFromThirtyMonths ? (
               <div className="text-ink-soft">
-                عمر الشركة أقل من سنتين ونص، فهي <b>معفاة من شرط الـ30 شهر</b>. ترفقون المطالبات من تاريخ التأسيس إلى اليوم
+                عمر الشركة أقل من سنتين ونصف، لذا فهي <b>معفاة من شرط الثلاثين شهرًا</b>، وتُرفق المطالبات من تاريخ التأسيس حتى اليوم
                 (<b>{p.requiredClaimsMonths} شهر</b> تقريبًا).
               </div>
             ) : (
               <div className="text-ink-soft">
-                عمر الشركة أكثر من سنتين ونص، فلازم ترفقون <b>تقرير مطالبات يغطي آخر 30 شهر</b> مع كل طلب.
+                عمر الشركة أكثر من سنتين ونصف، لذا يجب إرفاق <b>تقرير مطالبات يغطي آخر 30 شهرًا</b> مع كل طلب.
               </div>
             )}
           </div>

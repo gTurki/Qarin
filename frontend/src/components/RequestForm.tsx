@@ -124,9 +124,9 @@ export function RequestForm({ existing }: { existing?: Rfq }) {
     return [
       [
         ...(classes.length === 0 ? ["ارفعوا ملف الموظفين (Excel)"] : []),
-        ...(classes.length > 0 && total === 0 ? ["ملف الموظفين ما فيه أعضاء"] : []),
-        ...(openIssues.length > 0 ? [`فيه ${openIssues.length} ملاحظات على ملف الموظفين: صحّحوها وارفعوا الملف من جديد، أو أقرّوا بها، أو اعترضوا عليها`] : []),
-        ...(tooBigChange ? [`عدد الأعضاء تغيّر من ${originalTotal} إلى ${total} (أكثر من 10%). هذا يحتاج طلب جديد`] : []),
+        ...(classes.length > 0 && total === 0 ? ["لا يحتوي ملف الموظفين على أعضاء"] : []),
+        ...(openIssues.length > 0 ? [`توجد ${openIssues.length} ملاحظات على ملف الموظفين: يُرجى تصحيحها وإعادة رفع الملف، أو الإقرار بها، أو الاعتراض عليها`] : []),
+        ...(tooBigChange ? [`عدد الأعضاء تغيّر من ${originalTotal} إلى ${total} (أكثر من 10%)، وهذا يتطلب طلبًا جديدًا`] : []),
       ],
       [
         ...(!profile?.complete ? ["أكملوا ملف الشركة (السجل التجاري، القطاع، المنطقة، تاريخ التأسيس)"] : []),
@@ -219,7 +219,7 @@ export function RequestForm({ existing }: { existing?: Rfq }) {
     <Shell badge={<span className="rounded-full bg-mint px-3 py-1.5 text-[13px] font-semibold text-brand-dark">{existing?.status === "OPEN" ? "مفتوح للتسعير" : "مسودة"} · نسخة {revision}</span>}>
       <PageHeader
         title={existing ? (isOpen ? "تعديل الطلب" : "إكمال الطلب") : "طلب تأمين طبي جديد"}
-        sub={isOpen ? "أي تعديل يطلّع نسخة جديدة من الطلب وينبَّه كل شركات التأمين." : "أربع خطوات، وبعدها يوصل طلبكم لكل شركات التأمين بنفس الصيغة."}
+        sub={isOpen ? "أي تعديل يُصدر نسخة جديدة من الطلب وتُنبَّه به جميع شركات التأمين." : "أربع خطوات، يصل بعدها طلبكم إلى جميع شركات التأمين بالصيغة نفسها."}
       />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -249,8 +249,8 @@ export function RequestForm({ existing }: { existing?: Rfq }) {
             <SectionTitle aside={<AiTag label="قراءة تلقائية" />}>تقرير المطالبات السابقة (Claims Experience) *</SectionTitle>
             <p className="text-[15px] leading-7 text-ink-soft">
               {profile?.exemptFromThirtyMonths
-                ? <>عمر شركتكم أقل من سنتين ونص، فأنتم <b>معفيين من شرط الـ30 شهر</b>: أرفقوا المطالبات من تاريخ التأسيس لليوم ({profile.requiredClaimsMonths} شهر تقريبًا).</>
-                : <>ارفعوا تقرير المطالبات لآخر <b>30 شهر</b> من شركة التأمين الحالية. الوكيل الذكي يقرأ صيغ التقارير المختلفة، ويطلّع منها فترة التغطية وتاريخ بداية الوثيقة الجديدة وجدول منافعكم الحالي.</>}
+                ? <>عمر شركتكم أقل من سنتين ونصف، لذا فأنتم <b>معفون من شرط الثلاثين شهرًا</b>: أرفقوا المطالبات من تاريخ التأسيس حتى اليوم ({profile.requiredClaimsMonths} شهر تقريبًا).</>
+                : <>ارفعوا تقرير المطالبات لآخر <b>30 شهر</b> من شركة التأمين الحالية. يقرأ الوكيل الذكي صيغ التقارير المختلفة، ويستخرج منها فترة التغطية وتاريخ بداية الوثيقة الجديدة وجدول منافعكم الحالي.</>}
             </p>
             <input ref={claimsRef} type="file" accept="application/pdf" className="hidden" onChange={(e) => e.target.files?.[0] && onClaims(e.target.files[0])} />
             <UploadBox
@@ -284,8 +284,8 @@ export function RequestForm({ existing }: { existing?: Rfq }) {
             icon={census ? <FileCheck2 size={28} className="text-brand" /> : <Upload size={28} className="text-brand" />}
             title={census ? <span dir="ltr">{census.fileName}</span> : classes.length ? "الأعداد الحالية من آخر ملف مرفوع" : "ارفعوا ملف الموظفين (Excel)"}
             sub={census
-              ? <>تم الرفع · {census.total} عضو · الأسماء ما تظهر لشركات التأمين{census.issues.length > 0 && <b className="mr-1 text-note-strong">· {census.issues.length} ملاحظات</b>}</>
-              : "الفئة، صلة القرابة، تاريخ الميلاد. الأعداد تنحسب من الملف ولا تُعدَّل يدويًا."}
+              ? <>تم الرفع · {census.total} عضو · لا تظهر الأسماء لشركات التأمين{census.issues.length > 0 && <b className="mr-1 text-note-strong">· {census.issues.length} ملاحظات</b>}</>
+              : "الفئة، صلة القرابة، تاريخ الميلاد. تُحتسب الأعداد من الملف ولا تُعدَّل يدويًا."}
             action={<Button variant="outline" disabled={busy} onClick={() => censusRef.current?.click()}>{census || classes.length ? "رفع ملف محدّث" : "رفع الملف"}</Button>}
           />
 
@@ -332,7 +332,7 @@ export function RequestForm({ existing }: { existing?: Rfq }) {
               <Link href="/client/rfqs/new" className="font-bold">طلب جديد</Link> بدل تعديل هذا الطلب.
             </Alert>
           )}
-          {isOpen && !tooBigChange && census && <Alert tone="amber">التعديل ضمن حد 10% ({originalTotal} ← {total} عضو)، فيطلع نسخة {revision + 1} من نفس الطلب.</Alert>}
+          {isOpen && !tooBigChange && census && <Alert tone="amber">التعديل ضمن حد 10% ({originalTotal} ← {total} عضو)، لذا تصدر النسخة {revision + 1} من الطلب نفسه.</Alert>}
 
           {census && census.issues.length > 0 && (
             <div className={cx("flex flex-col gap-3 rounded-xl border p-4", openIssues.length ? "border-note-line bg-note" : "border-mint-line bg-mint-soft")}>
@@ -406,8 +406,8 @@ export function RequestForm({ existing }: { existing?: Rfq }) {
                 );
               })}
               <div className="text-[13px] leading-6 text-note-text">
-                الأفضل تصححون الملف وترفعونه من جديد. وإذا تبون تكملون بنفس الملف، أقرّوا بالملاحظة أو اعترضوا عليها:
-                قراركم يوصل لشركات التأمين مع بيانات الموظفين، عشان تسعّر وهي عارفة.
+                يُفضَّل تصحيح الملف وإعادة رفعه. وفي حال الرغبة في المتابعة بالملف نفسه، يُرجى الإقرار بالملاحظة أو الاعتراض عليها:
+                يصل قراركم إلى شركات التأمين مع بيانات الموظفين، لتسعّر على بيّنة.
               </div>
             </div>
           )}
@@ -433,10 +433,10 @@ export function RequestForm({ existing }: { existing?: Rfq }) {
           </SectionTitle>
 
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#A9BEF5] bg-[#F5F8FF] px-4 py-3">
-            <div className="flex items-center gap-2 text-[15px] text-up"><History size={18} /> عندكم جدول منافع السنة الماضية (ToB) من تقرير المطالبات.</div>
+            <div className="flex items-center gap-2 text-[15px] text-up"><History size={18} /> يتوفر لديكم جدول منافع الوثيقة الحالية (ToB) من تقرير المطالبات.</div>
             <div className="flex gap-2">
-              <Button variant="secondary" onClick={() => setBenefit(lastYearToB(cls.name))}>تعبئة هذي الفئة</Button>
-              <Button variant="dark" onClick={() => setClasses(classes.map((c) => ({ ...c, benefits: lastYearToB(c.name) })))}>تعبئة كل الفئات من منافع السنة الماضية</Button>
+              <Button variant="secondary" onClick={() => setBenefit(lastYearToB(cls.name))}>تعبئة هذه الفئة</Button>
+              <Button variant="dark" onClick={() => setClasses(classes.map((c) => ({ ...c, benefits: lastYearToB(c.name) })))}>تعبئة جميع الفئات من منافع الوثيقة الحالية</Button>
             </div>
           </div>
 
@@ -515,7 +515,7 @@ export function RequestForm({ existing }: { existing?: Rfq }) {
           </div>
           {warnings.length > 0 && (
             <Alert tone="amber">
-              <b>ملاحظات ملف الموظفين اللي كمّلتوا عليها ({warnings.length}):</b> بتظهر لشركات التأمين مع قراركم.
+              <b>ملاحظات ملف الموظفين التي أقررتم بها أو اعترضتم عليها ({warnings.length}):</b> ستظهر لشركات التأمين مع قراركم.
               <ul className="mt-1 list-inside list-disc">
                 {warnings.map((i) => <li key={i.key}>{i.titleAr}: {resolved[i.key]?.kind === "dispute" ? `اعتراض (${resolved[i.key].note})` : "إقرار"}</li>)}
               </ul>
@@ -530,8 +530,8 @@ export function RequestForm({ existing }: { existing?: Rfq }) {
             </div>
           )}
           <Alert tone="green">
-            {isOpen ? `بعد الاعتماد تطلع نسخة ${revision + 1}، وتنبَّه كل شركات التأمين لتحديث عروضها.` : "بعد الاعتماد يوصل الطلب لكل شركات التأمين المشاركة بنفس الصيغة."}
-            {" "}أي تعديل لاحق على أعداد الأعضاء أكثر من 10% يحتاج طلب جديد.
+            {isOpen ? `بعد الاعتماد تصدر النسخة ${revision + 1}، وتُنبَّه جميع شركات التأمين لتحديث عروضها.` : "بعد الاعتماد يصل الطلب إلى جميع شركات التأمين المشاركة بالصيغة نفسها."}
+            {" "}أي تعديل لاحق على أعداد الأعضاء يتجاوز 10% يتطلب طلبًا جديدًا.
           </Alert>
         </Card>
       )}
@@ -605,7 +605,7 @@ function Info({ label, value, note, strong, ltr }: { label: string; value: strin
 function MinField({ label, min, value, onChange }: { label: string; min: number; value: number | null; onChange: (v: number | null) => void }) {
   const low = value == null || value < min;
   return (
-    <Field label={label} hint={`الحد الأدنى ${money(min)} ريال · تقدرون تزيدون`}>
+    <Field label={label} hint={`الحد الأدنى ${money(min)} ريال · يمكنكم زيادته`}>
       <Input type="number" min={min} step={500} dir="ltr" value={value ?? ""} className={cx(low && "border-red-400 bg-down-bg")}
         onChange={(e) => onChange(e.target.value === "" ? null : Number(e.target.value))}
         onBlur={() => low && onChange(min)} />
@@ -626,7 +626,7 @@ function PreferredHospitals({ all, city, selected, onChange }: { all: Hospital[]
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <div className="flex items-center gap-2 text-[15px] font-bold"><Building2 size={18} className="text-brand" /> المستشفيات المفضّلة <span className="text-[13px] font-normal text-muted">(اختياري)</span></div>
-          <div className="text-[13px] text-muted">اختاروا المستشفيات اللي تفضّلون تكون في الشبكة. شركات التأمين توضّح أي منها مشمول في عروضها.</div>
+          <div className="text-[13px] text-muted">اختاروا المستشفيات التي تفضّلون إدراجها في الشبكة، وتوضّح شركات التأمين المشمول منها في عروضها.</div>
         </div>
         <Input className="max-w-56" placeholder="بحث…" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>

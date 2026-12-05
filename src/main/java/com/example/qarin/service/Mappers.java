@@ -43,7 +43,7 @@ public final class Mappers {
                 r.getClasses().stream().map(Mappers::rfqClass).toList(), members,
                 includeQuoteCount ? (int) r.getQuotes().stream().filter(q -> q.getStatus() != QuoteStatus.WITHDRAWN).count() : 0,
                 r.getAwardedQuote() == null ? null : r.getAwardedQuote().getId(), myQuoteSubmitted,
-                pricingNow(r), null, null, null);
+                pricingNow(r), null, null, null, employees(r), claimsMonths(r), r.getClaimsFrom() != null);
     }
 
     /** Insurers commit to price within this many days (or by the request deadline, if sooner). */
@@ -100,7 +100,17 @@ public final class Mappers {
                 started ? r.getClaimsFileName() : null, started ? r.getClaimsFrom() : null, started ? r.getClaimsTo() : null,
                 started ? r.getCensusReview() : null,
                 r.getCreatedAt(), r.getPublishedAt(), classes, members(r), 0, null, quoted, 0, started,
-                pricingDue(r, insurerId), reveal);
+                pricingDue(r, insurerId), reveal, employees(r), claimsMonths(r), r.getClaimsFrom() != null);
+    }
+
+    /** Employees only (no dependants): shown to insurers before they commit, as the size of the request. */
+    public static int employees(Rfq r) {
+        return r.getClasses().stream().mapToInt(RfqClass::getEmployees).sum();
+    }
+
+    public static long claimsMonths(Rfq r) {
+        return r.getClaimsFrom() == null || r.getClaimsTo() == null ? 0
+                : java.time.temporal.ChronoUnit.MONTHS.between(r.getClaimsFrom(), r.getClaimsTo().plusDays(1));
     }
 
     private static java.time.LocalDate pricingDue(Rfq r, Long insurerId) {

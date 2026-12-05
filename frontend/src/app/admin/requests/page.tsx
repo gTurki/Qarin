@@ -41,7 +41,7 @@ export default function AdminRequests() {
 
   return (
     <Shell ready={ready}>
-      <PageHeader title="كل الطلبات" sub="الإدارة تشوف أسماء العملاء. شركات التأمين ما تشوفها." />
+      <PageHeader title="كل الطلبات" sub="تظهر أسماء العملاء للإدارة فقط، ولا تظهر لشركات التأمين." />
       {error && <Alert>{error}</Alert>}
       <div className="flex flex-wrap gap-1">
         {(["ALL", "OPEN", "DRAFT", "AWARDED", "CLOSED"] as const).map((s) => (

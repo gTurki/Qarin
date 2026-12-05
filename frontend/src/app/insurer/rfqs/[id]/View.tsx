@@ -2,11 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowRight, FileCheck2, FileUp, Lock } from "lucide-react";
-import { api, ApiError, post, upload } from "@/lib/api";
+import { ArrowRight, Download, FileCheck2, FileUp, Lock } from "lucide-react";
+import { api, ApiError, download, post, upload } from "@/lib/api";
 import { useRequireRole } from "@/lib/auth";
 import { date, lastYearToB, money, roomLabels } from "@/lib/format";
-import { STAGES, chip, dayText, daysUntil, pricingStage, quoteStage, sizeOf, useInsurerCounts, type Stage, useNow } from "@/lib/insurer";
+import { STAGES, chip, pricingStage, quoteStage, sizeOf, leftShort, timeLeft, useInsurerCounts, type Stage, useNow } from "@/lib/insurer";
 import type { Benefits, ClaimsSummary, Quote, Rfq, RfqClass } from "@/lib/types";
 import { Shell } from "@/components/Shell";
 import { AiTag, Alert, Button, Field, Input, Spinner, cx } from "@/components/ui";
@@ -41,12 +41,12 @@ const BENEFIT_ROWS: { label: string; v: (b: Benefits) => string }[] = [
 
 const BANNERS: Partial<Record<Stage, { tone: string; title: string; text: (left: string) => string }>> = {
   pricing: { tone: "bg-ask-bg text-ask", title: "أنتم ملتزمون بتسعير هذا الطلب", text: (l) => `ارفعوا عرض السعر قبل انتهاء المهلة. المتبقي: ${l}` },
-  revision: { tone: "bg-down-bg text-down", title: "العرض يحتاج تحديث", text: () => "العميل حدّث طلبه أو طلب مفاوضة. حدّثوا العرض وأعيدوا رفعه." },
-  submitted: { tone: "bg-up-bg text-up", title: "عرضكم مرفوع وبانتظار قرار العميل", text: () => "بنبلغكم أول ما يختار العميل." },
-  won: { tone: "bg-ok-bg text-ok", title: "اختار العميل عرضكم", text: () => "انكشفت هوية العميل لكم لإتمام التعاقد." },
-  partial: { tone: "bg-ok-bg text-ok", title: "اختار العميل عرضكم لبعض الفئات", text: () => "انكشفت هوية العميل لكم لإتمام التعاقد على الفئات المختارة." },
-  lost: { tone: "bg-gray-bg text-gray", title: "اختار العميل عرضًا آخر", text: () => "تفاصيل العروض الأخرى ما تظهر لكم. نشكركم على المشاركة." },
-  expired: { tone: "bg-gray-bg text-gray", title: "انتهت مهلة رفع العرض", text: () => "ما انرفع عرض خلال المهلة، وانقفل الطلب بالنسبة لكم." },
+  revision: { tone: "bg-down-bg text-down", title: "العرض يحتاج تحديث", text: () => "حدّث العميل طلبه أو طلب التفاوض. يُرجى تحديث العرض وإعادة رفعه." },
+  submitted: { tone: "bg-up-bg text-up", title: "عرضكم مرفوع وبانتظار قرار العميل", text: () => "سيتم إشعاركم فور اتخاذ العميل قراره." },
+  won: { tone: "bg-ok-bg text-ok", title: "اختار العميل عرضكم", text: () => "أصبحت بيانات العميل متاحة لكم لإتمام التعاقد." },
+  partial: { tone: "bg-ok-bg text-ok", title: "اختار العميل عرضكم لبعض الفئات", text: () => "أصبحت بيانات العميل متاحة لكم لإتمام التعاقد على الفئات المختارة." },
+  lost: { tone: "bg-gray-bg text-gray", title: "اختار العميل عرضًا آخر", text: () => "لا تظهر لكم تفاصيل العروض الأخرى. نشكركم على المشاركة." },
+  expired: { tone: "bg-gray-bg text-gray", title: "انتهت مهلة رفع العرض", text: () => "لم يُرفع عرض خلال المهلة، وأُغلق الطلب بالنسبة لكم." },
 };
 
 /** Insurer view of one request: summary first, then (after committing to price) the files and the offer upload. */
@@ -99,7 +99,7 @@ export default function InsurerRequest() {
   const stage: Stage = quote ? quoteStage(quote) : started ? pricingStage(rfq, now) : "open";
   const st = STAGES[stage];
   const banner = BANNERS[stage];
-  const left = dayText(daysUntil(rfq.pricingDueOn, now));
+  const left = timeLeft(rfq.pricingDueOn, now, "تنتهي المهلة");
   const canUpload = open && (stage === "pricing" || stage === "revision" || (stage === "submitted" && editing));
   const totalNum = Number(total.replace(/,/g, "")) || 0;
   const tot = CATS.map((k) => rfq.classes.reduce((s, c) => s + c[k.count], 0));
@@ -110,7 +110,7 @@ export default function InsurerRequest() {
     try {
       await post<Rfq>(`/insurer/rfqs/${id}/start-pricing`);
       setConfirm(false);
-      setToast("تم الالتزام بالتسعير. انفتحت ملفات العميل، وعندكم 7 أيام لرفع العرض.");
+      setToast("تم الالتزام بالتسعير. أصبحت ملفات الطلب متاحة، ولديكم مهلة 7 أيام لرفع العرض.");
       load();
     } catch (e) {
       setError((e as Error).message);
@@ -189,13 +189,13 @@ export default function InsurerRequest() {
   const validUntil = new Date(now + validity * 86400000);
   const checks: { ok: boolean; text: string }[] = [
     { ok: hasFile, text: hasFile ? `ملف العرض مرفق: ${pdf?.name ?? quote?.offerFileName}` : "ملف العرض (PDF) غير مرفق" },
-    { ok: totalNum > 0, text: totalNum > 0 ? `الإجمالي السنوي ${money(totalNum)} ر.س · ${money(Math.round(totalNum / Math.max(rfq.totalMembers, 1)))} للعضو` : "اكتبوا إجمالي السعر السنوي" },
+    { ok: totalNum > 0, text: totalNum > 0 ? `الإجمالي السنوي ${money(totalNum)} ر.س · ${money(Math.round(totalNum / Math.max(rfq.totalMembers, 1)))} للعضو` : "يُرجى إدخال إجمالي السعر السنوي" },
     { ok: true, text: `العرض يُسجَّل على نسخة الطلب ${rfq.revision} (${rfq.totalMembers} عضو)` },
-    { ok: !rfq.policyStart || validUntil >= new Date(now), text: `العرض صالح لين ${date(validUntil.toISOString().slice(0, 10))}` },
+    { ok: !rfq.policyStart || validUntil >= new Date(now), text: `العرض صالح حتى ${date(validUntil.toISOString().slice(0, 10))}` },
   ];
   if (pdf?.extracted.fallback) checks.push({ ok: true, text: "قراءة الملف بالذكاء الاصطناعي غير متاحة الآن: سُجّل العرض على المنافع المطلوبة، والإجمالي موزّع على الأعضاء." });
   if (notes && notes !== notes.replace(/[\w.+-]+@[\w-]+\.[\w.]+|(?:\+?966|0)?\s*5\d(?:[\s-]?\d){7}/g, "")) {
-    checks.push({ ok: true, text: "ملاحظات العرض فيها بيانات تواصل: بتنحجب قبل ما تظهر للعميل." });
+    checks.push({ ok: true, text: "تتضمن ملاحظات العرض بيانات تواصل، وستُحجب قبل عرضها على العميل." });
   }
   const failed = checks.filter((c) => !c.ok).length;
 
@@ -214,6 +214,7 @@ export default function InsurerRequest() {
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="m-0 text-[28px] font-bold" dir="ltr">{rfq.reference}</h1>
           <span className={cx("rounded-full px-[11px] py-[3px] text-[13px] font-semibold", chip[st.tone])}>{st.label}</span>
+          <Chip tone={rfq.renewal ? "blue" : "gray"}>{rfq.renewal ? "تجديد" : "جديد"}</Chip>
           <span className="rounded-full bg-mint px-[11px] py-[3px] text-[13px] font-semibold text-brand-dark">نسخة الطلب {rfq.revision}</span>
         </div>
         <span className="text-muted">{rfq.sector ?? "—"} · {rfq.city} · شركة {sizeOf(rfq.totalMembers)}</span>
@@ -228,7 +229,7 @@ export default function InsurerRequest() {
 
       {rfq.revealedClient && (
         <Box className="flex flex-col gap-3 border-[#9BD2AE]">
-          <span className="font-bold">بيانات العميل (انكشفت بعد اختيار عرضكم)</span>
+          <span className="font-bold">بيانات العميل (أُتيحت بعد اختيار عرضكم)</span>
           <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(200px,1fr))]">
             <Kv k="اسم الشركة" v={rfq.revealedClient.name} />
             <Kv k="السجل التجاري" v={rfq.revealedClient.crNumber ?? "—"} />
@@ -240,11 +241,14 @@ export default function InsurerRequest() {
 
       {error && <Alert>{error}</Alert>}
 
-      <div className="grid gap-3.5 [grid-template-columns:repeat(auto-fit,minmax(200px,1fr))]">
+      <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(150px,1fr))]">
+        <Stat label="عدد الموظفين" value={rfq.totalEmployees.toLocaleString("en-US")} />
         <Stat label="إجمالي المؤمّن عليهم (مع التابعين)" value={rfq.totalMembers.toLocaleString("en-US")} />
         <Stat label="عدد الفئات" value={rfq.classes.length} />
-        <Stat label="بداية الوثيقة" value={date(rfq.policyStart)} />
-        <Stat label="آخر موعد للعروض" value={date(rfq.deadline)} />
+        <Stat label="تجربة المطالبات المرفقة" value={rfq.claimsMonths ? `${rfq.claimsMonths} شهرًا` : "لا يوجد (تأمين جديد)"} />
+        <Stat label="آخر موعد لتقديم العروض" value={date(rfq.deadline)} sub={leftShort(rfq.deadline, now)} />
+        {started && rfq.pricingDueOn && <Stat label="مهلة رفع عرضكم" value={date(rfq.pricingDueOn)} sub={leftShort(rfq.pricingDueOn, now)} />}
+        <Stat label="تاريخ بدء الوثيقة" value={date(rfq.policyStart)} />
       </div>
 
       {/* Census per class and relation: only after committing */}
@@ -268,7 +272,7 @@ export default function InsurerRequest() {
             </table>
             {rfq.censusReview && (
               <div className="m-5 mt-0 rounded-xl bg-ask-bg px-4 py-3 text-sm leading-7 text-ask">
-                <b>ملاحظات على ملف الموظفين كمّل عليها العميل:</b>
+                <b>ملاحظات على ملف الموظفين أقرّها العميل أو اعترض عليها:</b>
                 <div className="whitespace-pre-line">{rfq.censusReview}</div>
               </div>
             )}
@@ -300,27 +304,37 @@ export default function InsurerRequest() {
         </div>
         <div className="flex flex-col gap-2.5">
           {[
-            { name: "بيانات الموظفين", desc: "بدون أسماء: الفئة والعلاقة والعدد، مع ملاحظات فحص الملف", href: "#census" },
-            { name: "تقرير المطالبات", desc: rfq.claimsFrom ? `${date(rfq.claimsFrom)} – ${date(rfq.claimsTo)}` : "آخر 30 شهرًا", href: "#claims" },
-            { name: "جدول منافع السنة الماضية (ToB)", desc: "منافع الوثيقة الحالية لكل فئة", href: "#tob" },
+            { name: "ملف الموظفين", desc: "مُخفى الهوية: الفئة والعلاقة والعدد، مع ملاحظات فحص الملف", href: "#census", kind: "census" },
+            ...(rfq.renewal || !started ? [{ name: "تقرير المطالبات", desc: rfq.claimsFrom ? `${date(rfq.claimsFrom)} – ${date(rfq.claimsTo)}` : "آخر 30 شهرًا", href: "#claims", kind: "claims" }] : []),
+            { name: "جدول منافع الوثيقة الحالية (ToB)", desc: "منافع الوثيقة الحالية لكل فئة", href: "#tob", kind: null },
+            { name: "قالب عرض السعر", desc: "مُعبّأ مسبقًا بالفئات والعلاقات والمنافع المطلوبة", href: null, kind: "template" },
           ].map((f) => (
             <div key={f.name} className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-line px-3.5 py-3">
               <div className="flex flex-col"><span className="font-semibold">{f.name}</span><span className="text-[13px] text-muted">{f.desc}</span></div>
-              {started ? <a href={f.href}><Button variant="outline">عرض</Button></a> : <Lock size={20} className="text-muted" aria-label="مقفل" />}
+              {started ? (
+                <div className="flex gap-2">
+                  {f.href && <a href={f.href}><Button variant="outline">عرض</Button></a>}
+                  {f.kind && (
+                    <Button variant="outline" onClick={() => download(`/insurer/rfqs/${id}/files/${f.kind}`, `${f.name.replace(/ /g, "_")}_${rfq.reference}.xlsx`).catch((e) => setError(e.message))}>
+                      <Download size={16} /> تنزيل
+                    </Button>
+                  )}
+                </div>
+              ) : <Lock size={20} className="text-muted" aria-label="مقفل" />}
             </div>
           ))}
         </div>
 
         {!started && open && !confirm && (
           <div className="flex flex-col gap-3 border-t border-divider pt-4">
-            <span className="text-sm text-ink-soft">التسعير اختياري. لفتح الملفات والتمكّن من رفع العرض، التزموا بتسعير هذا الطلب، وبيشوف العميل إنكم تسعّرون طلبه.</span>
+            <span className="text-sm text-ink-soft">التسعير اختياري. للاطلاع على الملفات وتقديم العرض، يلزم الالتزام بتسعير هذا الطلب، وسيظهر للعميل أنكم تعملون على تسعيره.</span>
             <div><Button onClick={() => setConfirm(true)}>الالتزام بتسعير هذا الطلب</Button></div>
           </div>
         )}
         {!started && open && confirm && (
           <div className="flex flex-col gap-3 rounded-xl bg-ask-bg px-[18px] py-4 text-ask">
             <span className="font-bold">تأكيد الالتزام</span>
-            <span className="text-sm">بعد التأكيد ما تقدرون تنسحبون من هذا الطلب. عندكم 7 أيام لرفع عرض السعر (أو لين آخر موعد للعروض إذا كان أقرب)، وإذا انتهت المهلة بدون رفع يُسجَّل ذلك في سجل أدائكم.</span>
+            <span className="text-sm">بعد التأكيد لا يمكن الانسحاب من هذا الطلب. تُمنح مهلة 7 أيام لرفع عرض السعر (أو حتى آخر موعد لتقديم العروض إن كان أقرب)، وفي حال انتهاء المهلة دون رفع العرض يُسجَّل ذلك في سجل أدائكم.</span>
             <div className="flex flex-wrap gap-2.5">
               <Button variant="danger" disabled={busy} onClick={commit}>تأكيد الالتزام</Button>
               <Button variant="outline" onClick={() => setConfirm(false)}>تراجع قبل الالتزام</Button>
@@ -358,7 +372,7 @@ export default function InsurerRequest() {
           </div>
           <div id="tob" className="scroll-mt-6">
             <Box className="overflow-hidden !p-0">
-              <div className="px-5 py-4 font-bold">جدول منافع السنة الماضية (ToB)</div>
+              <div className="px-5 py-4 font-bold">جدول منافع الوثيقة الحالية (ToB)</div>
               <BenefitTable classes={rfq.classes} benefitsOf={(c) => lastYearToB(c.name)} />
             </Box>
           </div>
@@ -370,7 +384,7 @@ export default function InsurerRequest() {
         <Box className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center justify-between gap-2.5">
             <span className="font-bold">{quote ? "تحديث عرض السعر" : "رفع عرض السعر"}</span>
-            <span className="text-[13px] text-muted">1) ارفعوا ملف عرضكم   2) اكتبوا الإجمالي   3) راجعوا الفحص وأكّدوا</span>
+            <span className="text-[13px] text-muted">1) نزّلوا القالب وعبّئوه   2) ارفعوا ملف العرض وأدخلوا الإجمالي   3) راجعوا نتيجة الفحص وأكّدوا</span>
           </div>
           <input ref={fileRef} type="file" accept="application/pdf" className="hidden" onChange={(e) => e.target.files?.[0] && onPdf(e.target.files[0])} />
           <div className={cx("flex flex-col items-center gap-3 rounded-xl border-2 border-dashed p-7 text-center", hasFile ? "border-mint-line bg-mint-soft" : "border-[#B9C7C7] bg-[#FAFCFC]")}>
@@ -420,7 +434,7 @@ export default function InsurerRequest() {
             <Kv k="ضريبة القيمة المضافة 15%" v={money(Math.round(quote.totalPremium * 0.15))} box />
             <Kv k="الإجمالي" v={money(Math.round(quote.totalPremium * 1.15))} box />
           </div>
-          <span className="text-[13px] text-muted">الأرقام بالريال السعودي. تفاصيل العروض الأخرى ما تظهر لكم.{quote.offerFileName && <> · الملف: <span dir="ltr">{quote.offerFileName}</span></>}</span>
+          <span className="text-[13px] text-muted">الأرقام بالريال السعودي. لا تظهر لكم تفاصيل العروض الأخرى.{quote.offerFileName && <> · الملف: <span dir="ltr">{quote.offerFileName}</span></>}</span>
         </Box>
       )}
     </Shell>
@@ -462,11 +476,12 @@ function Chip({ children, tone, wide }: { children: ReactNode; tone: "gray" | "g
   return <span className={cx("inline-flex items-center justify-center whitespace-nowrap rounded-full px-[11px] py-[3px] text-[13px] font-semibold", chip[tone], wide && "min-w-16")}>{children}</span>;
 }
 
-function Stat({ label, value }: { label: string; value: ReactNode }) {
+function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: string }) {
   return (
     <div className="rounded-[14px] border border-line bg-white p-4">
       <div className="text-[13px] text-muted">{label}</div>
       <div className="text-[26px] font-bold">{value}</div>
+      {sub && <div className="text-[13px] text-muted">{sub}</div>}
     </div>
   );
 }

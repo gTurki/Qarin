@@ -86,7 +86,7 @@ export default function RfqPage() {
         </>} />
         {error && <Alert>{error}</Alert>}
         <Empty title={rfq.status === "DRAFT" ? "الطلب مسودة" : "بانتظار عروض شركات التأمين"}>
-          {rfq.status === "DRAFT" ? "أرسلوا الطلب ليوصل لكل شركات التأمين المشاركة بنفس الصيغة." : `${rfq.pricingCount ? `${rfq.pricingCount} من شركات التأمين جاري التسعير الآن. ` : ""}تظهر المقارنة هنا تلقائيًا أول ما يوصل أول عرض.`}
+          {rfq.status === "DRAFT" ? "أرسلوا الطلب ليصل إلى جميع شركات التأمين المشاركة بالصيغة نفسها." : `${rfq.pricingCount ? `${rfq.pricingCount} من شركات التأمين جاري التسعير الآن. ` : ""}تظهر المقارنة هنا تلقائيًا فور وصول أول عرض.`}
         </Empty>
         <div className="grid gap-4 md:grid-cols-2">
           {rfq.classes.map((c) => (
@@ -107,7 +107,7 @@ export default function RfqPage() {
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-note-line bg-ask-bg px-5 py-4 text-note-text">
       <div>
         <strong>{stale.length === quotes.length ? "كل العروض" : `${stale.length} من العروض`} مبنية على نسخة قديمة من الطلب،</strong>{" "}
-        وطلبكم الحالي نسخة {rfq.revision} ({rfq.totalMembers} عضو). الأسعار ممكن تتغير، وشركات التأمين تشوف تنبيه لتحديث عروضها.
+        وطلبكم الحالي نسخة {rfq.revision} ({rfq.totalMembers} عضو). قد تتغير الأسعار، وسيصل إلى شركات التأمين تنبيه لتحديث عروضها.
       </div>
     </div>
   );
@@ -143,7 +143,7 @@ export default function RfqPage() {
           await del<Rfq>(`/client/rfqs/${id}/classes/${classKey}/pick`);
           load();
         }}
-        pickNote={rfq.classes.every((c) => c.pickedQuoteId != null) ? "" : "لما تختارون لكل الفئات، الطلب يُرسى وتنبلغ الشركات."}
+        pickNote={rfq.classes.every((c) => c.pickedQuoteId != null) ? "" : "عند اختيار عرض لجميع الفئات، يُرسى الطلب وتُبلَّغ شركات التأمين."}
         actions={<>
           {editButton}
           {rfq.status === "OPEN" && (
@@ -186,7 +186,7 @@ function toBoard(data: Comparison) {
       theirName[id] = c ? [c.insurerClassName, c.networkName].filter(Boolean).join(" · ") || null : null;
       prices[id] = c ? { perPerson: c.coveredMembers > 0 ? c.premium / c.coveredMembers : null, classTotal: c.premium } : undefined;
       const red = q.flags.filter((f) => f.severity === "RED" && f.className === rc.name).length;
-      cardNotes[id] = !c ? "ما سعّر هذي الفئة" : red > 0 ? `${red} نقص جوهري في هذي الفئة` : "يحقق طلبكم في هذي الفئة";
+      cardNotes[id] = !c ? "لم يُسعّر هذه الفئة" : red > 0 ? `${red} نقص جوهري في هذه الفئة` : "يحقق طلبكم في هذه الفئة";
     });
 
     const rows: BoardClass["rows"] = [];
@@ -246,7 +246,7 @@ function toBoard(data: Comparison) {
       const red = q.flags.filter((f) => f.severity === "RED" && f.className === rc.name);
       if (red.length) summary.push(`${q.insurer.nameAr}: ${red.map((f) => f.messageAr).join("، ")}.`);
     });
-    if (per.every(({ q }) => !q.flags.some((f) => f.severity === "RED" && f.className === rc.name))) summary.push("كل العروض تحقق طلبكم في هذي الفئة.");
+    if (per.every(({ q }) => !q.flags.some((f) => f.severity === "RED" && f.className === rc.name))) summary.push("جميع العروض تحقق طلبكم في هذه الفئة.");
     const staleCount = quotes.filter((q) => q.stale).length;
     if (staleCount) summary.push(`${staleCount} من العروض مبنية على نسخة قديمة من الطلب، وطلبكم الحالي نسخة ${rfq.revision} (${rfq.totalMembers} عضو).`);
 

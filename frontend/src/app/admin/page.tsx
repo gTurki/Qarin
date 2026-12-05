@@ -53,7 +53,7 @@ export default function AdminHome() {
               <StatusBadge status={r.status} />
             </div>
           ))}
-          {rfqs.length === 0 && <div className="py-3 text-muted">ما فيه طلبات بعد.</div>}
+          {rfqs.length === 0 && <div className="py-3 text-muted">لا توجد طلبات حتى الآن.</div>}
         </div>
       </Card>
 

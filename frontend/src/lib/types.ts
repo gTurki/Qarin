@@ -84,6 +84,10 @@ export interface Rfq {
   pricingCount: number;
   /** Insurer view: this insurer started pricing (unlocks census and claims). */
   pricingStarted: boolean | null;
+  totalEmployees: number;
+  claimsMonths: number;
+  /** The company is insured today (it attached a claims history): a renewal rather than a new policy. */
+  renewal: boolean;
   pricingDueOn?: string | null;
   revealedClient?: { name: string; crNumber: string | null; contactName: string | null; contactEmail: string | null } | null;
 }

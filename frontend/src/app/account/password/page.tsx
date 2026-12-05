@@ -38,8 +38,8 @@ export default function PasswordPage() {
 
   return (
     <Shell ready={ready}>
-      <PageHeader title="تغيير كلمة المرور" sub="الحساب جهّزه فريق قارن. غيّروا كلمة المرور المؤقتة بكلمة خاصة فيكم." />
-      {forced && <Alert tone="amber">دخلتم بكلمة مرور مؤقتة من إدارة قارن. غيّروها أولًا لفتح بقية المنصة.</Alert>}
+      <PageHeader title="تغيير كلمة المرور" sub="أنشأ فريق قارن هذا الحساب. يُرجى تغيير كلمة المرور المؤقتة إلى كلمة مرور خاصة بكم." />
+      {forced && <Alert tone="amber">تم دخولكم بكلمة مرور مؤقتة صادرة من إدارة قارن. يُرجى تغييرها أولًا للوصول إلى بقية المنصة.</Alert>}
       <Card className="max-w-lg">
         <div className="flex flex-col gap-4">
           <div className="flex items-center gap-2 font-bold"><KeyRound size={18} className="text-brand" /> كلمة مرور جديدة</div>

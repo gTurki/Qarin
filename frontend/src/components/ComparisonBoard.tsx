@@ -97,7 +97,7 @@ export function ComparisonBoard({
   canPick,
   onConfirmPick,
   onUnpick,
-  pickNote = "نبلّغ الشركة بعد ما تأكدون.",
+  pickNote = "تُبلَّغ شركة التأمين بعد تأكيدكم.",
   actions,
   pageLabel = "ص",
   onNegotiate,
@@ -288,7 +288,7 @@ export function ComparisonBoard({
       <section className="grid gap-4 md:grid-cols-2">
         <Card className="flex flex-col gap-2.5">
           <h2 className="text-lg font-bold">فروقات أخرى</h2>
-          {diffs.length === 0 && <div className="text-sm text-muted">ما فيه فروقات أخرى في هذي الفئة.</div>}
+          {diffs.length === 0 && <div className="text-sm text-muted">لا توجد فروقات أخرى في هذه الفئة.</div>}
           {diffs.map((d, i) => (
             <div key={i} className="text-[15px] leading-relaxed">
               {d.who && <span className={cx("font-bold", d.mark === "down" ? "text-down" : d.mark === "up" ? "text-up" : d.mark === "ask" ? "text-ask" : "text-ink")}>{markIcon[d.mark ?? "none"]} {d.who}:</span>} {d.text}
@@ -342,7 +342,7 @@ function NegotiateButton({ name, done, onSend }: { name: string; done: boolean; 
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
-  if (done) return <div className="mt-2 rounded-lg bg-up-bg px-3 py-2 text-center text-sm font-semibold text-up">✓ طلبتم مفاوضة · بانتظار رد {name}</div>;
+  if (done) return <div className="mt-2 rounded-lg bg-up-bg px-3 py-2 text-center text-sm font-semibold text-up">✓ تم طلب التفاوض · بانتظار الرد {name}</div>;
   if (!open) {
     return (
       <button type="button" onClick={() => setOpen(true)} className="mt-2 w-full rounded-lg px-3 py-2 text-sm font-semibold text-up hover:bg-up-bg">
@@ -394,10 +394,10 @@ function AllClasses({ offers, classes, onOpen, onNegotiate, negotiated }: {
               </div>
               <div className="text-lg font-bold">{o.name}</div>
               <div className="text-[28px] font-bold leading-none">{money(Math.round(t.total))}</div>
-              <div className="text-[13px] text-muted">ريال لكل الفئات ({members} عضو) · بدون ضريبة{!t.complete && " · ما سعّر كل الفئات"}</div>
+              <div className="text-[13px] text-muted">ريال لكل الفئات ({members} عضو) · بدون ضريبة{!t.complete && " · لم يُسعّر جميع الفئات"}</div>
               <div className="text-sm text-ink-soft">متوسط الشخص {money(t.perPerson == null ? null : Math.round(t.perPerson))} ريال</div>
               <div className="mt-auto pt-2 text-sm">
-                {picks.length ? <span className="font-semibold text-brand">✓ مختار لفئة {picks.join("، ")}</span> : <span className="text-muted">ما اخترتوه لأي فئة</span>}
+                {picks.length ? <span className="font-semibold text-brand">✓ مختار لفئة {picks.join("، ")}</span> : <span className="text-muted">لم يُختر لأي فئة</span>}
                 {onNegotiate && <NegotiateButton name={o.name} done={!!negotiated[o.id]} onSend={(note) => onNegotiate(o.id, note)} />}
               </div>
             </div>
@@ -436,7 +436,7 @@ function AllClasses({ offers, classes, onOpen, onNegotiate, negotiated }: {
                             <div className="mt-1 text-[13px] text-muted">{money(p.classTotal == null ? null : Math.round(p.classTotal))} للفئة</div>
                             {note && <div className={cx("mt-0.5 text-[13px]", bad ? "font-semibold text-down" : "text-muted")}>{note}</div>}
                           </>
-                        ) : <span className="text-muted">ما سعّر هذي الفئة</span>}
+                        ) : <span className="text-muted">لم يُسعّر هذه الفئة</span>}
                       </td>
                     );
                   })}
@@ -449,7 +449,7 @@ function AllClasses({ offers, classes, onOpen, onNegotiate, negotiated }: {
             </tr>
           </tbody>
         </table>
-        <div className="border-t border-line px-4 py-3 text-[13px] text-muted">✓ أقل سعر للشخص في الفئة · اضغطوا اسم الفئة لتفاصيل المنافع والاختيار. تقدرون تختارون شركة مختلفة لكل فئة.</div>
+        <div className="border-t border-line px-4 py-3 text-[13px] text-muted">✓ أقل سعر للشخص في الفئة · اضغطوا على اسم الفئة لعرض تفاصيل المنافع والاختيار. يمكنكم اختيار شركة مختلفة لكل فئة.</div>
       </Card>
     </>
   );

@@ -159,7 +159,7 @@ public class RealOffersService {
             if (red.isEmpty()) {
                 sb.append("العرض الأرخص للعضو (").append(cheapest.insurerShort()).append(") بدون نواقص جوهرية. ");
             } else {
-                sb.append("العرض الأرخص للعضو (").append(cheapest.insurerShort()).append(") فيه ").append(red.size())
+                sb.append("العرض الأرخص للعضو (").append(cheapest.insurerShort()).append(") يتضمن ").append(red.size())
                         .append(" نقص جوهري، أبرزها: ").append(label(red.getFirst())).append(". ");
             }
         }
@@ -167,7 +167,7 @@ public class RealOffersService {
             sb.append("العرض الموصى به: ").append(recommended.insurerShort()).append(" بتكلفة ")
                     .append(ComparisonService.money((int) round(recommended.perMember()))).append(" ريال للعضو.");
         } else if (closest != null) {
-            sb.append("ما فيه عرض بدون نواقص جوهرية. الأقرب للطلب: ").append(closest.insurerShort()).append(" (")
+            sb.append("لا يوجد عرض خالٍ من النواقص الجوهرية. الأقرب إلى الطلب: ").append(closest.insurerShort()).append(" (")
                     .append(closest.redCount()).append(" نقص جوهري، مطابقة ").append(closest.compliance()).append("%).");
         }
         return sb.toString().trim();

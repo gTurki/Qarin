@@ -80,7 +80,7 @@ export function Shell({ children, ready = true, badge, counts }: {
             <span className="text-[13px] text-muted">حسابك</span>
             <span className="font-semibold">{org}</span>
             <span className="text-[13px] text-muted">{user.fullName} · {roleLabels[user.role]}</span>
-            {user.role === "INSURER" && <span className="text-[13px] text-muted">هويتك لا تظهر للعميل إلا إذا اختار عرضك.</span>}
+            {user.role === "INSURER" && <span className="text-[13px] text-muted">لا تظهر هويتكم للعميل إلا إذا اختار عرضكم.</span>}
             {user.role === "CLIENT" && <span className="text-[13px] text-muted">اسم شركتكم لا يظهر لشركات التأمين إلا إذا اخترتم عرضها.</span>}
             <div className="mt-2 flex gap-1 border-t border-divider pt-2">
               <Link href="/account/password" title="تغيير كلمة المرور"

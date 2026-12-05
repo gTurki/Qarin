@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { useRequireRole } from "@/lib/auth";
 import type { MarketInsights } from "@/lib/types";
-import { ClientPortfolio } from "@/components/ClientPortfolio";
+import { ClientPortfolio, PlatformActivity } from "@/components/ClientPortfolio";
 import { useInsurerCounts } from "@/lib/insurer";
 import { MarketPanels } from "@/components/MarketPanels";
 import { PolicyDashboard } from "@/components/PolicyDashboard";
@@ -27,7 +27,7 @@ export default function InsightsPage() {
   if (isClient) {
     return (
       <Shell ready={ready}>
-        <PageHeader title="مؤشرات أداء وثيقتكم" sub="كيف استُخدمت وثيقتكم الحالية، وش يعني هذا لسعر التجديد." />
+        <PageHeader title="مؤشرات أداء وثيقتكم" sub="كيف استُخدمت وثيقتكم الحالية، وأثر ذلك على سعر التجديد." />
         <PolicyDashboard />
       </Shell>
     );
@@ -38,6 +38,7 @@ export default function InsightsPage() {
       <Shell ready={ready} counts={counts}>
         <PageHeader title={<span className="flex flex-wrap items-center gap-3">أداء عملائي الحاليين <span className="rounded-full bg-gray-bg px-[11px] py-[3px] text-[13px] font-semibold text-gray">بيانات تجريبية</span></span>} />
         <ClientPortfolio />
+        <PlatformActivity />
       </Shell>
     );
   }

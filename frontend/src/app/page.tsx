@@ -3,15 +3,15 @@ import { AlertTriangle, Building2, ClipboardList, Hospital, Landmark, Lock, Scal
 import { Logo } from "@/components/Logo";
 
 const steps = [
-  { icon: ClipboardList, title: "الشركة تبني طلبها مرة وحدة", body: "تختار المستشفيات من قائمة موحّدة، وتحدد حد الأسنان والنظارات ونوع الغرفة ونسبة التحمل، وتضيف أعداد الموظفين." },
+  { icon: ClipboardList, title: "تُعِدّ الشركة طلبها مرة واحدة", body: "تختار الشركة المستشفيات من قائمة موحّدة، وتحدد حدود الأسنان والنظارات ونوع الغرفة ونسبة التحمل، وتضيف أعداد الموظفين." },
   { icon: Send, title: "طلب واحد لكل الشركات", body: "المنصة ترسل نفس الطلب بالضبط لكل شركات التأمين المشاركة." },
-  { icon: Hospital, title: "التسعير على المستشفيات نفسها", body: "مو على اسم الشبكة. ‎“Net 1”‎ عند شركة = ‎“NW5”‎ عند الثانية، لكن قائمة المستشفيات وحدة عند الكل." },
-  { icon: AlertTriangle, title: "مقارنة تبرز أي فرق", body: "العروض جنب بعض، وأي مستشفى ناقص أو حد أقل أو استثناء يظهر باللون الأحمر قبل التعاقد." },
+  { icon: Hospital, title: "التسعير على المستشفيات نفسها", body: "لا على اسم الشبكة. ‎“Net 1”‎ عند شركة = ‎“NW5”‎ عند شركة أخرى، لكن قائمة المستشفيات موحّدة لدى الجميع." },
+  { icon: AlertTriangle, title: "مقارنة تبرز أي فرق", body: "تُعرض العروض جنبًا إلى جنب، ويظهر أي مستشفى ناقص أو حد أقل أو استثناء باللون الأحمر قبل التعاقد." },
 ];
 
 const value = [
-  { icon: Building2, who: "الشركة (العميل)", what: "طلب واحد بدل عشرة، ومقارنة عادلة، وما فيه مفاجآت بعد التعاقد." },
-  { icon: Users, who: "الموظفين", what: "يحصلون على المستشفيات والمنافع اللي تعاقدت عليها شركتهم فعلاً." },
+  { icon: Building2, who: "الشركة (العميل)", what: "طلب واحد بدلًا من عشرة، ومقارنة عادلة، دون مفاجآت بعد التعاقد." },
+  { icon: Users, who: "الموظفين", what: "يحصلون على المستشفيات والمنافع التي تعاقدت عليها شركتهم فعلًا." },
   { icon: Scale, who: "شركات التأمين", what: "طلبات واضحة ومكتملة من البداية، ووقت أقل في التوضيح، ومتابعة أداء عملائهم." },
   { icon: Landmark, who: "هيئة التأمين", what: "شكاوى أقل، وشفافية أعلى، وبيانات عن السوق تساعد في الرقابة." },
 ];
@@ -35,11 +35,11 @@ export default function Home() {
               <span className="text-amber">على أساس واحد عادل</span>
             </h1>
             <p className="mt-5 max-w-xl text-lg text-white/80">
-              الشركة تحدد المنافع والمستشفيات اللي تبيها مرة وحدة، وكل شركات التأمين تسعّر على نفس الطلب بالضبط. فتصير المقارنة عادلة، وما فيه مفاجآت بعد التعاقد.
+              تحدد الشركة المنافع والمستشفيات المطلوبة مرة واحدة، وتسعّر جميع شركات التأمين الطلب نفسه، فتكون المقارنة عادلة دون مفاجآت بعد التعاقد.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href="/login" className="rounded-xl bg-amber px-6 py-3 font-bold text-ink hover:brightness-95">جرّب العرض التوضيحي</Link>
-              <Link href="#how" className="rounded-xl border border-white/30 px-6 py-3 font-semibold hover:bg-white/10">كيف تشتغل؟</Link>
+              <Link href="#how" className="rounded-xl border border-white/30 px-6 py-3 font-semibold hover:bg-white/10">آلية العمل</Link>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-4">
@@ -56,14 +56,14 @@ export default function Home() {
               <div className="text-sm text-slate-500">ريال للعضو</div>
             </div>
             <div className="col-span-2 rounded-2xl border border-red-300/40 bg-red-500/10 p-4 text-sm">
-              <AlertTriangle className="mb-1 inline text-red-300" size={16} /> العرض (أ) أرخص بالإجمالي، لكن (ب) أقل تكلفة للعضو. والأرخص قد يكون ناقصه مستشفى تبيه. قارِن يكشف الفرق قبل التعاقد.
+              <AlertTriangle className="mb-1 inline text-red-300" size={16} /> العرض (أ) أقل في الإجمالي، لكن العرض (ب) أقل تكلفة للعضو، وقد يفتقر العرض الأرخص إلى مستشفى مطلوب. تكشف قارِن الفرق قبل التعاقد.
             </div>
           </div>
         </div>
       </section>
 
       <section id="how" className="mx-auto max-w-7xl px-4 py-16">
-        <h2 className="text-center text-3xl font-bold text-ink">كيف تشتغل المنصة</h2>
+        <h2 className="text-center text-3xl font-bold text-ink">آلية عمل المنصة</h2>
         <div className="mt-10 grid gap-6 md:grid-cols-4">
           {steps.map(({ icon: Icon, title, body }, i) => (
             <div key={title} className="relative rounded-2xl border border-slate-200 bg-white p-6">
@@ -92,7 +92,7 @@ export default function Home() {
             <Lock className="mt-1 shrink-0 text-amber" />
             <div>
               <div className="font-bold">كل التواصل عبر قارن</div>
-              <p className="mt-1 text-sm text-white/75">شركات التأمين ما تشوف اسم العميل، وبيانات الموظفين والمطالبات تظهر لها بس لما تقرر تسعّر. العميل وحده يشوف كل العروض.</p>
+              <p className="mt-1 text-sm text-white/75">لا يظهر اسم العميل لشركات التأمين، ولا تُتاح لها بيانات الموظفين والمطالبات إلا بعد التزامها بالتسعير. والعميل وحده يطّلع على جميع العروض.</p>
             </div>
           </div>
         </div>

@@ -229,7 +229,7 @@ public class ComparisonService {
         QuoteComparison rec = rows.stream().filter(r -> r.quoteId().equals(recommended)).findFirst().orElseThrow();
         if (cheap.redFlags() > 0 && !cheap.quoteId().equals(rec.quoteId())) {
             Flag first = cheap.flags().stream().filter(f -> f.severity() == Severity.RED).findFirst().orElseThrow();
-            return "العرض الأرخص بالإجمالي (" + cheap.insurer().nameAr() + ") فيه " + cheap.redFlags()
+            return "العرض الأرخص بالإجمالي (" + cheap.insurer().nameAr() + ") يتضمن " + cheap.redFlags()
                     + " نقص جوهري، أبرزها: " + first.messageAr() + ". العرض الموصى به: " + rec.insurer().nameAr()
                     + " بتكلفة " + money(rec.perMember().setScale(0, RoundingMode.HALF_UP).intValue()) + " ريال للعضو.";
         }

@@ -91,7 +91,7 @@ public class AdminService {
     @Transactional
     public AdminUser setActive(Long me, Long id, boolean active) {
         if (Objects.equals(me, id) && !active) {
-            throw ApiException.badRequest("ما تقدر توقف حسابك أنت");
+            throw ApiException.badRequest("لا يمكن إيقاف حسابك الخاص");
         }
         User u = find(id);
         u.setActive(active);

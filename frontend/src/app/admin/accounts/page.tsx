@@ -64,7 +64,7 @@ function Accounts() {
           <div className="leading-7">
             <b>كلمة المرور المؤقتة لـ <span dir="ltr">{issued.user.email}</span>:</b>{" "}
             <code dir="ltr" className="rounded bg-white px-2 py-0.5 text-lg font-bold tracking-wide">{issued.temporaryPassword}</code>
-            <div className="text-[13px] text-muted">تظهر مرة وحدة فقط. سلّموها لصاحب الحساب بقناة آمنة، وبيُطلب منه تغييرها أول ما يدخل.</div>
+            <div className="text-[13px] text-muted">تظهر مرة واحدة فقط. يُرجى تسليمها لصاحب الحساب عبر قناة آمنة، وسيُطلب منه تغييرها عند أول دخول.</div>
           </div>
           <div className="flex gap-2">
             <Button variant="secondary" onClick={() => navigator.clipboard.writeText(issued.temporaryPassword)}><Copy size={16} /> نسخ</Button>
@@ -104,7 +104,7 @@ function Accounts() {
                     <td className="px-3">
                       {confirm?.id === u.id ? (
                         <div className="flex items-center justify-end gap-1">
-                          <span className="text-[13px] text-muted">{confirm.kind === "reset" ? "كلمة المرور الحالية بتتعطل." : u.active ? "ما بيقدر يدخل." : ""}</span>
+                          <span className="text-[13px] text-muted">{confirm.kind === "reset" ? "سيتم إلغاء كلمة المرور الحالية." : u.active ? "لن يتمكن صاحب الحساب من الدخول." : ""}</span>
                           <Button variant={confirm.kind === "reset" || u.active ? "danger" : "primary"} className="px-3 py-1.5 text-sm"
                             onClick={() => confirm.kind === "reset" ? act(`/admin/users/${u.id}/reset-password`) : act(`/admin/users/${u.id}/active`, { active: !u.active })}>
                             {confirm.kind === "reset" ? "تأكيد إعادة التعيين" : u.active ? "تأكيد الإيقاف" : "تأكيد التفعيل"}
@@ -238,7 +238,7 @@ function NewAccount({ companies, insurers, onCancel, onCreated }: {
       {isNew && role === "INSURER" && (
         <div className="grid gap-4 rounded-xl bg-canvas p-4 sm:grid-cols-2">
           <Field label="الاسم بالعربي *"><Input value={insurer.nameAr} onChange={(e) => setInsurer({ ...insurer, nameAr: e.target.value })} /></Field>
-          <Field label="الاسم بالإنجليزي *"><Input dir="ltr" value={insurer.nameEn} onChange={(e) => setInsurer({ ...insurer, nameEn: e.target.value })} /></Field>
+          <Field label="الاسم باللغة الإنجليزية *"><Input dir="ltr" value={insurer.nameEn} onChange={(e) => setInsurer({ ...insurer, nameEn: e.target.value })} /></Field>
         </div>
       )}
       {error && <Alert>{error}</Alert>}

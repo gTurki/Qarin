@@ -5,7 +5,7 @@ import Link from "next/link";
 import { api } from "@/lib/api";
 import { useRequireRole } from "@/lib/auth";
 import { date, money } from "@/lib/format";
-import { STAGES, chip, dayText, daysUntil, pricingStage, quoteStage, type Stage, useNow } from "@/lib/insurer";
+import { STAGES, chip, pricingStage, timeLeft, quoteStage, type Stage, useNow } from "@/lib/insurer";
 import type { Quote, Rfq } from "@/lib/types";
 import { PageHeader, Shell } from "@/components/Shell";
 import { Alert, Button, Spinner, cx } from "@/components/ui";
@@ -45,13 +45,13 @@ export default function Tracking() {
     ...pricing.map((r) => {
       const stage = pricingStage(r, now);
       return { key: `p${r.id}`, stage, rfqId: r.id, ref: r.reference, sub: [r.sector, r.city].filter(Boolean).join(" · "), members: r.totalMembers,
-        classes: r.classes.length, total: null, time: stage === "expired" ? "انتهت المهلة" : `متبقي ${dayText(daysUntil(r.pricingDueOn, now))}`, q: null };
+        classes: r.classes.length, total: null, time: stage === "expired" ? "انتهت مهلة رفع العرض" : timeLeft(r.pricingDueOn, now, "تنتهي المهلة"), q: null };
     }),
     ...quotes.filter((q) => q.status !== "WITHDRAWN").map((q) => {
       const stage = quoteStage(q);
-      const time = stage === "revision" ? (q.negotiationRequested ? "طلب العميل مفاوضة" : `العميل حدّث طلبه لنسخة ${q.currentRevision}`)
-        : stage === "submitted" ? `أُرسل ${date(q.submittedAt)}`
-        : stage === "partial" ? `اختار العميل عرضكم لـ ${q.pickedClasses} من ${q.totalClasses} فئات`
+      const time = stage === "revision" ? (q.negotiationRequested ? "طلب العميل التفاوض على العرض" : `حدّث العميل طلبه إلى النسخة ${q.currentRevision}`)
+        : stage === "submitted" ? `قُدّم العرض في ${date(q.submittedAt)}`
+        : stage === "partial" ? `اختار العميل عرضكم لـ ${q.pickedClasses} من أصل ${q.totalClasses} فئات`
         : stage === "won" ? "اختار العميل عرضكم" : "اختار العميل عرضًا آخر";
       return { key: `q${q.id}`, stage, rfqId: q.rfqId, ref: q.rfqReference, sub: q.companyName, members: q.currentMembers, classes: q.totalClasses,
         total: q.totalPremium, time, q };
@@ -61,8 +61,6 @@ export default function Tracking() {
   const current = TABS.find((t) => t.id === tab) ?? TABS[0];
   const shown = rows.filter((r) => current.match(r.stage));
   const won = count((s) => s === "won" || s === "partial");
-  const decided = won + count((s) => s === "lost");
-  const sent = rows.filter((r) => r.q).length;
 
   const stats: { tab: string; label: string; tone: keyof typeof chip; n: number }[] = [
     { tab: "pricing", label: "قيد التسعير", tone: "amber", n: count((s) => s === "pricing") },
@@ -77,7 +75,7 @@ export default function Tracking() {
       <PageHeader title="تتبع الطلبات" sub="كل طلب التزمتم بتسعيره وحالته الحالية." />
       {error && <Alert>{error}</Alert>}
 
-      <div className="grid gap-3.5 [grid-template-columns:repeat(auto-fit,minmax(170px,1fr))]">
+      <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(140px,1fr))]">
         {stats.map((c) => (
           <button key={c.tab} onClick={() => setTab(c.tab)}
             className={cx("flex flex-col gap-1.5 rounded-[14px] border bg-white px-[18px] py-4 text-right transition hover:border-brand", tab === c.tab ? "border-brand" : "border-line")}>
@@ -85,6 +83,10 @@ export default function Tracking() {
             <span className="text-[32px] font-bold leading-tight">{c.n}</span>
           </button>
         ))}
+        <div className="flex flex-col gap-1.5 rounded-[14px] border border-dashed border-line px-[18px] py-4">
+          <span className="self-start rounded-full bg-gray-bg px-[11px] py-[3px] text-[13px] font-semibold text-gray">التفاوض والاعتراض</span>
+          <span className="text-[15px] text-muted">قريبًا: تقديم طلبات التفاوض والاعتراض على بنود العرض بين الطرفين داخل المنصة.</span>
+        </div>
       </div>
 
       <div className="flex flex-wrap gap-2">
@@ -94,6 +96,7 @@ export default function Tracking() {
             {t.label} ({count(t.match)})
           </button>
         ))}
+        <button disabled className="min-h-11 cursor-not-allowed rounded-full border border-[#D5D2C8] bg-white px-[15px] py-2 text-sm text-ink-soft opacity-55">التفاوض (قريبًا)</button>
       </div>
 
       <section className="overflow-hidden rounded-[14px] border border-line bg-white">
@@ -124,12 +127,6 @@ export default function Tracking() {
         {shown.length === 0 && <div className="p-7 text-center text-muted">لا توجد طلبات في هذه الحالة.</div>}
       </section>
 
-      <div className="grid gap-3.5 [grid-template-columns:repeat(auto-fit,minmax(200px,1fr))]">
-        <Kpi label="طلبات متاحة الآن" value={openCount} />
-        <Kpi label="طلبات التزمتم بها" value={rows.length} />
-        <Kpi label="نسبة رفع العرض بعد الالتزام" value={`${rows.length ? Math.round((sent / rows.length) * 100) : 0}%`} />
-        <Kpi label="نسبة الفوز بين الطلبات المحسومة" value={`${decided ? Math.round((won / decided) * 100) : 0}%`} />
-      </div>
     </Shell>
   );
 }
@@ -142,11 +139,3 @@ function Td({ children, center, left }: { children: ReactNode; center?: boolean;
   return <td className={cx("border-b border-[#EEECE6] px-3.5 py-3 text-sm", center && "text-center", left && "text-left")}>{children}</td>;
 }
 
-function Kpi({ label, value }: { label: string; value: ReactNode }) {
-  return (
-    <div className="rounded-[14px] border border-line bg-white p-4">
-      <div className="text-[13px] text-muted">{label}</div>
-      <div className="text-[26px] font-bold">{value}</div>
-    </div>
-  );
-}

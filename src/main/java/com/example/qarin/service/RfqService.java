@@ -78,7 +78,7 @@ public class RfqService {
             int after = Mappers.members(r);
             if (before > 0 && Math.abs(after - before) * 10 > before) {
                 throw ApiException.badRequest("عدد الأعضاء تغيّر من " + before + " إلى " + after
-                        + " (أكثر من 10%). التعديل بهذا الحجم يحتاج طلب جديد بدل تعديل الطلب الحالي.");
+                        + " (أكثر من 10%)، والتعديل بهذا الحجم يتطلب طلبًا جديدًا بدلًا من تعديل الطلب الحالي.");
             }
             checkReady(r);
             // Insurers see the new revision; quotes priced on an older one are flagged in the comparison.

@@ -60,7 +60,8 @@ public final class RfqDtos {
                          List<RfqClassDto> classes, int totalMembers, int quotesCount,
                          Long awardedQuoteId, Boolean myQuoteSubmitted,
                          int pricingCount, Boolean pricingStarted,
-                         LocalDate pricingDueOn, ClientReveal revealedClient) {
+                         LocalDate pricingDueOn, ClientReveal revealedClient,
+                         int totalEmployees, long claimsMonths, boolean renewal) {
     }
 
     /** Shown to an insurer only after the client chose its offer, to complete the contract. */

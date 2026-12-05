@@ -60,7 +60,7 @@ export function PolicyDashboard() {
               <span className="mb-1 flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 text-sm"><TrendingDown size={15} /> 2 نقطة عن 2025</span>
             </div>
             <div className="mt-2 max-w-md text-sm leading-6 text-white/85">
-              أعلى من الحد اللي تستهدفه شركات التأمين ({D.targetLoss}%) ومن متوسط قطاع المقاولات ({D.marketLoss}%). توقّعوا زيادة في سعر التجديد إذا ما تغيّر شي.
+              أعلى من الحد الذي تستهدفه شركات التأمين ({D.targetLoss}%) ومن متوسط قطاع المقاولات ({D.marketLoss}%). يُتوقع ارتفاع سعر التجديد ما لم يطرأ تغيير.
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3 text-center sm:grid-cols-4">
@@ -75,11 +75,11 @@ export function PolicyDashboard() {
       {/* Renewal outlook */}
       <section className="grid gap-4 md:grid-cols-3">
         <Insight icon={<TrendingUp size={20} />} tone="amber" title="توقع سعر التجديد" big="+6% إلى +9%"
-          text="مبني على نسبة الخسارة 80% وتضخم التكاليف الطبية. العروض على قارن تبيّن لكم الفرق الحقيقي." />
+          text="مبني على نسبة الخسارة 80% وتضخم التكاليف الطبية. وتوضّح العروض على قارن الفرق الفعلي." />
         <Insight icon={<Lightbulb size={20} />} tone="green" title="فرصة توفير" big="≈ 310 ألف ريال"
-          text="31% من مطالبات العيادات في مستشفى واحد بأعلى تكلفة للزيارة. شبكة فيها بدائل بنفس المستوى تخفّض التكلفة." />
+          text="31% من مطالبات العيادات في مستشفى واحد بأعلى تكلفة للزيارة، واعتماد شبكة تضم بدائل بالمستوى نفسه يخفّض التكلفة." />
         <Insight icon={<HeartPulse size={20} />} tone="blue" title="الأمراض المزمنة" big="18% من الأعضاء"
-          text="مسؤولين عن 44% من المطالبات. برنامج إدارة أمراض مزمنة من شركة التأمين يخفّف المطالبات القادمة." />
+          text="يمثّلون 44% من المطالبات، ويسهم برنامج لإدارة الأمراض المزمنة من شركة التأمين في خفض المطالبات المستقبلية." />
       </section>
 
       <section className="grid gap-4 lg:grid-cols-5">
@@ -98,7 +98,7 @@ export function PolicyDashboard() {
               );
             })}
           </div>
-          <div className="mt-3 text-[13px] text-muted">نوفمبر أعلى شهر (548 ألف): 3 حالات تنويم كبيرة. تكرارها في السنة القادمة يرفع نسبة الخسارة.</div>
+          <div className="mt-3 text-[13px] text-muted">سجّل شهر نوفمبر أعلى قيمة (548 ألفًا) بسبب 3 حالات تنويم كبيرة، وتكرارها في السنة القادمة يرفع نسبة الخسارة.</div>
         </Card>
 
         {/* Loss ratio trend */}
@@ -122,7 +122,7 @@ export function PolicyDashboard() {
       <section className="grid gap-4 lg:grid-cols-2">
         {/* By category */}
         <Card>
-          <SectionTitle>وين تروح المطالبات؟</SectionTitle>
+          <SectionTitle>أين تتركز المطالبات؟</SectionTitle>
           <div className="flex flex-col gap-3">
             {D.categories.map((c) => (
               <div key={c.k} className="grid grid-cols-[130px_1fr_48px] items-center gap-3 text-sm" title={`${c.k}: ${c.v}% · ${money(Math.round((D.claims * c.v) / 100))} ريال`}>

@@ -1,5 +1,9 @@
 "use client";
 
+import { useEffect, useState } from "react";
+import { api } from "@/lib/api";
+import { quoteStage } from "@/lib/insurer";
+import type { Quote, Rfq } from "@/lib/types";
 import { cx } from "./ui";
 
 /**
@@ -109,5 +113,32 @@ function Tile({ label, value }: { label: string; value: string }) {
       <div className="text-[13px] text-muted">{label}</div>
       <div className="text-[26px] font-bold">{value}</div>
     </div>
+  );
+}
+
+/** The insurer's own activity on the platform (live data), shown under the portfolio as in the design. */
+export function PlatformActivity() {
+  const [k, setK] = useState<{ open: number; committed: number; sent: number; won: number; decided: number } | null>(null);
+  useEffect(() => {
+    Promise.all([api<Rfq[]>("/insurer/rfqs"), api<Rfq[]>("/insurer/pricing"), api<Quote[]>("/insurer/quotes")])
+      .then(([open, pricing, quotes]) => {
+        const qs = quotes.filter((q) => q.status !== "WITHDRAWN").map(quoteStage);
+        const won = qs.filter((s) => s === "won" || s === "partial").length;
+        setK({ open: open.filter((r) => !r.pricingStarted).length, committed: pricing.length + qs.length, sent: qs.length, won, decided: won + qs.filter((s) => s === "lost").length });
+      })
+      .catch(() => {});
+  }, []);
+  if (!k) return null;
+  const pct = (a: number, b: number) => `${b ? Math.round((a / b) * 100) : 0}%`;
+  return (
+    <section className="flex flex-col gap-3">
+      <span className="text-lg font-bold">نشاطكم على المنصة</span>
+      <div className="grid gap-3.5 [grid-template-columns:repeat(auto-fit,minmax(200px,1fr))]">
+        <Tile label="الطلبات المتاحة حاليًا" value={String(k.open)} />
+        <Tile label="الطلبات الملتزم بتسعيرها" value={String(k.committed)} />
+        <Tile label="نسبة تقديم العروض بعد الالتزام" value={pct(k.sent, k.committed)} />
+        <Tile label="نسبة الفوز من الطلبات المحسومة" value={pct(k.won, k.decided)} />
+      </div>
+    </section>
   );
 }

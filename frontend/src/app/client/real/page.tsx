@@ -63,7 +63,7 @@ export default function RealOffersPage() {
         canPick
         onConfirmPick={(classKey, offerId) => setPicks((p) => ({ ...p, [classKey]: offerId }))}
         onUnpick={(classKey) => setPicks((p) => { const n = { ...p }; delete n[classKey]; return n; })}
-        pickNote="هذي عروض حقيقية للعرض فقط، فالاختيار ما يُرسل لأحد."
+        pickNote="هذه عروض حقيقية لأغراض العرض فقط، ولا يُرسل الاختيار إلى أي جهة."
       />
 
       <Card>
@@ -111,7 +111,7 @@ function toBoard(req: RealRequest) {
         note: o.status === "indicative" ? "إرشادي" : undefined,
       };
       const red = o.flags.filter((f) => f.severity === "RED" && f.className === m.label).length;
-      cardNotes[o.id] = red > 0 ? `${red} نقص جوهري في هذي الفئة` : "يحقق الطلب في البنود المقارنة";
+      cardNotes[o.id] = red > 0 ? `${red} نقص جوهري في هذه الفئة` : "يحقق الطلب في البنود المقارنة";
     });
     const rows: BoardClass["rows"] = m.rows.map((r) => {
       const first = Object.values(r.byOffer)[0];
@@ -140,7 +140,7 @@ function toBoard(req: RealRequest) {
       if (ask.length) summary.push(`${o.insurerShort} تحتاج توضيح: ${ask.map((f) => f.messageAr).join("، ")}.`);
     });
     req.offers.filter((o) => o.census.stale).forEach((o) => summary.push(`${o.insurerShort}: ${o.census.messageAr}.`));
-    if (summary.length <= 1) summary.push("كل العروض تحقق الطلب في البنود المقارنة لهذي الفئة.");
+    if (summary.length <= 1) summary.push("جميع العروض تحقق الطلب في البنود المقارنة لهذه الفئة.");
 
     return { key: m.key, label: m.label, members: m.members, theirName, prices, rows, cardNotes, summary };
   });

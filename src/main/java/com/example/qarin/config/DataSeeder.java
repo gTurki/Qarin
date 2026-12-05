@@ -351,6 +351,14 @@ public class DataSeeder implements ApplicationRunner {
         for (Rfq r : rfqs.findAll()) {
             int members = com.example.qarin.service.Mappers.members(r);
             r.getQuotes().stream().filter(q -> q.getMembersAtSubmit() == 0).forEach(q -> q.setMembersAtSubmit(members));
+            // Demo: the tech company was founded this year and buys its first group policy (a "new" request, no claims history).
+            if ("QRN-2026-42037".equals(r.getReference())) {
+                r.getCompany().setFoundedOn(java.time.LocalDate.of(2026, 3, 1));
+                r.setClaimsFileName(null);
+                r.setClaimsFrom(null);
+                r.setClaimsTo(null);
+                continue;
+            }
             // Demo claims history (30 months) for requests created before claims were required.
             if (r.getClaimsFileName() == null) {
                 r.setClaimsFileName("claims_experience_2024-2026.pdf");

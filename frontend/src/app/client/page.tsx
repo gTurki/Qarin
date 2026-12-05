@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, BarChart3, FilePlus2, GitCompare, Pencil, Sparkles } from "lucide-react";
 import { api } from "@/lib/api";
-import { useNow } from "@/lib/insurer";
+import { dayText, useNow } from "@/lib/insurer";
 import { useRequireRole } from "@/lib/auth";
 import { date } from "@/lib/format";
 import type { Rfq } from "@/lib/types";
@@ -35,7 +35,7 @@ export default function ClientHome() {
         <Card className="flex flex-col items-center gap-4 py-12 text-center">
           <FilePlus2 size={40} className="text-brand" />
           <div className="text-2xl font-bold">ابدأوا أول طلب تأمين طبي</div>
-          <div className="max-w-xl text-muted">ارفعوا تقرير المطالبات وملف الموظفين، اختاروا المنافع، والطلب يوصل لكل شركات التأمين بنفس الصيغة. <b className="text-brand">الطلب الأول مجاني.</b></div>
+          <div className="max-w-xl text-muted">ارفعوا تقرير المطالبات وملف الموظفين، واختاروا المنافع، ليصل الطلب إلى جميع شركات التأمين بالصيغة نفسها. <b className="text-brand">الطلب الأول مجاني.</b></div>
           <Link href="/client/rfqs/new"><Button className="px-6 py-3">طلب جديد <ArrowLeft size={16} /></Button></Link>
         </Card>
       ) : (
@@ -46,7 +46,7 @@ export default function ClientHome() {
         <Shortcut href="/client/real" icon={<Sparkles size={22} />} title="عروض حقيقية (AI)" text="عروض تأمين حقيقية قرأها الوكيل الذكي من ملفات PDF، مقارنة فئة بفئة." tone="ai" />
         <Shortcut href="/insights" icon={<BarChart3 size={22} />} title="مؤشرات وثيقتكم" text="أداء وثيقتكم الحالية: نسبة الخسارة، أعلى المطالبات، وتوقع التجديد." />
         <Shortcut href="/client/rfqs/new" icon={<FilePlus2 size={22} />} title="طلب جديد"
-          text={current ? "طلب إضافي برسوم رمزية 99 ريال. التعديل اللي يتجاوز 10% من الأعضاء يحتاج طلب جديد." : "الطلب الأول مجاني."} />
+          text={current ? "طلب إضافي برسوم رمزية قدرها 99 ريالًا. التعديل الذي يتجاوز 10% من الأعضاء يتطلب طلبًا جديدًا." : "الطلب الأول مجاني."} />
       </section>
 
       {previous.length > 0 && (
@@ -115,17 +115,18 @@ function Tracker({ rfq }: { rfq: Rfq }) {
         <Fact label="الأعضاء" value={String(rfq.totalMembers)} />
         <Fact label="العروض المستلمة" value={rfq.pricingCount ? `${rfq.quotesCount} + ${rfq.pricingCount} قيد التسعير` : String(rfq.quotesCount)} strong />
         <Fact label="بداية الوثيقة" value={date(rfq.policyStart)} />
-        <Fact label="آخر موعد للعروض" value={daysLeft != null && daysLeft >= 0 ? `بعد ${daysLeft} يوم` : date(rfq.deadline)} />
+        <Fact label="آخر موعد للعروض" value={date(rfq.deadline)} sub={daysLeft != null && daysLeft >= 0 ? `متبقٍ ${dayText(daysLeft)}` : "انتهى الموعد"} />
       </div>
     </Card>
   );
 }
 
-function Fact({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
+function Fact({ label, value, sub, strong }: { label: string; value: string; sub?: string; strong?: boolean }) {
   return (
     <div className={cx("rounded-xl px-4 py-3", strong ? "bg-brand text-white" : "bg-canvas")}>
       <div className={cx("text-[13px]", strong ? "text-white/80" : "text-muted")}>{label}</div>
       <div className="text-xl font-bold">{value}</div>
+      {sub && <div className={cx("text-[13px]", strong ? "text-white/80" : "text-muted")}>{sub}</div>}
     </div>
   );
 }
