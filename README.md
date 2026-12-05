@@ -132,13 +132,14 @@ See [DEPLOY.md](DEPLOY.md) for hosting on Railway (MySQL, backend and frontend a
 - Claims experience is mandatory: 30 months for companies older than 2.5 years; younger companies attach claims from their founding date.
 - The policy start date comes from the claims report; offers close one day before it.
 - Member counts come from the Excel census only. After a request is open, a change of more than 10% in members needs a new request.
-- Benefit floors: maternity is mandatory (min SAR 15,000), dental min SAR 2,000, optical min SAR 400, co-pay 0/5/10/15/20% with a per-visit cap of SAR 50 to 300 (locked at 0 with Nil co-pay).
+- The annual limit per member is fixed at SAR 1,000,000 for every policy and cannot be changed.
+- Benefit floors (Insurance Authority, enforced by the API): maternity is mandatory (min SAR 15,000), dental min SAR 2,000, optical min SAR 400, co-pay 0/5/10/15/20% with a per-visit cap of SAR 50 to 300 (locked at 0 with Nil co-pay).
 - The first request is free; later requests carry a symbolic fee (shown, not charged, in the prototype).
 
 ## Insurer rules
 
 - Insurers never see the client's name (only sector and region), so all contact goes through Qarin.
-- Pricing is optional. An insurer reviews the requested benefits per class, then commits to price ("الالتزام بتسعير هذا الطلب", confirmed, no withdrawal) to unlock the census, last year's table of benefits and the claims history; it then has 7 days (or until the request deadline, if sooner) to upload the offer, and the client sees that insurer as pricing.
+- Pricing is optional. Before committing, an insurer sees the request summary: members per class and relation, and the requested benefits and hospitals. Committing to price ("الالتزام بتسعير هذا الطلب", confirmed, no withdrawal) unlocks the request files: the census file with its check notes, the current table of benefits, the claims history and a pre-filled offer template; it then has 7 days (or until the request deadline, if sooner) to upload the offer, and the client sees that insurer as pricing.
 - Contact details in the client's free-text notes are masked before insurers see them. The client's name, CR number and contact are revealed to an insurer only once the client chooses its offer.
 - An offer is the insurer's PDF plus a total it types itself. Classes, networks and benefits are read from the PDF (offline, the offer is recorded against the requested benefits and the total is spread per member).
 - Priced requests leave the available list and move to the offers dashboard: pricing, waiting for the client, won, partly won, not selected.

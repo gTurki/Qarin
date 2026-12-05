@@ -34,20 +34,21 @@ export const date = (iso: string | null | undefined) =>
 
 /**
  * Regulatory floors for the unified health policy: maternity is mandatory (min 15,000), dental min 2,000,
- * optical min 400, co-pay at most 20%. Clients may ask for more, never less.
+ * optical min 400, co-pay at most 20%. Clients may ask for more, never less. The annual limit per member is
+ * fixed at 1,000,000 for every policy.
  */
 export const RULES = {
+  annualLimit: 1000000,
   maternityMin: 15000,
   dentalMin: 2000,
   opticalMin: 400,
   copayOptions: [0, 5, 10, 15, 20],
   capOptions: [50, 100, 150, 200, 250, 300],
-  annualLimitOptions: [1000000, 1500000, 2000000, 3000000, 5000000],
 };
 
 /** Pharmacy co-pay and the cover flags are fixed by the unified policy, so they are not asked for. */
 export const emptyBenefits = (): Benefits => ({
-  annualLimit: 1000000,
+  annualLimit: RULES.annualLimit,
   roomType: "SHARED",
   dentalLimit: RULES.dentalMin,
   opticalLimit: RULES.opticalMin,
@@ -70,7 +71,7 @@ export const lastYearToB = (className: string): Benefits => {
   const mid = n === "B" || n.includes("(B)");
   return {
     ...emptyBenefits(),
-    annualLimit: n === "VIP" ? 5000000 : top ? 2000000 : 1000000,
+    annualLimit: RULES.annualLimit,
     roomType: n === "VIP" ? "SUITE" : top ? "PRIVATE" : mid ? "SEMI_PRIVATE" : "SHARED",
     dentalLimit: n === "VIP" ? 8000 : top ? 5000 : mid ? 3000 : 2000,
     opticalLimit: n === "VIP" ? 2000 : top ? 1500 : mid ? 800 : 400,

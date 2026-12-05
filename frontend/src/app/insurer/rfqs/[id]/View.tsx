@@ -255,9 +255,8 @@ export default function InsurerRequest() {
       <Box id="census" className="scroll-mt-6 overflow-hidden !p-0">
         <div className="flex items-center justify-between gap-2 px-5 py-4 font-bold">
           توزيع المؤمّن عليهم حسب الفئة والعلاقة
-          {!started && <span className="flex items-center gap-1 rounded-full bg-gray-bg px-[11px] py-[3px] text-[13px] font-semibold text-gray"><Lock size={13} /> يظهر بعد الالتزام</span>}
         </div>
-        {started ? (
+        {(
           <div className="overflow-x-auto">
             <table className="w-full border-collapse">
               <thead><tr><Th>الفئة</Th>{CATS.map((k) => <Th key={k.count} center>{k.label}</Th>)}<Th center>الإجمالي</Th></tr></thead>
@@ -277,8 +276,6 @@ export default function InsurerRequest() {
               </div>
             )}
           </div>
-        ) : (
-          <div className="px-5 pb-5 text-sm text-muted">عدد الأعضاء لكل فئة حسب العلاقة (موظف، زوج، أبناء، والدان) يظهر بعد الالتزام بتسعير الطلب.</div>
         )}
       </Box>
 

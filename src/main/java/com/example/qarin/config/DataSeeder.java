@@ -348,6 +348,18 @@ public class DataSeeder implements ApplicationRunner {
     }
 
     private void backfillQuoteCensus() {
+        // Data saved before the regulatory minimums (fixed 1,000,000 annual limit, maternity, dental and optical
+        // floors) is brought up to them once. Later offers are left as sent, so the comparison can flag them.
+        boolean legacy = rfqs.findAll().stream().flatMap(r -> r.getClasses().stream()).anyMatch(c -> c.getBenefits() != null
+                && (com.example.qarin.domain.BenefitRules.violation(c.getBenefits()) != null
+                || !Integer.valueOf(com.example.qarin.domain.BenefitRules.ANNUAL_LIMIT).equals(c.getBenefits().getAnnualLimit())));
+        if (legacy) {
+            for (Rfq r : rfqs.findAll()) {
+                r.getClasses().forEach(c -> c.setBenefits(com.example.qarin.domain.BenefitRules.normalize(c.getBenefits())));
+                r.getQuotes().forEach(q -> q.getClasses().forEach(qc -> qc.setBenefits(com.example.qarin.domain.BenefitRules.normalize(qc.getBenefits()))));
+            }
+            log.info("Brought saved requests and offers up to the regulatory benefit minimums.");
+        }
         for (Rfq r : rfqs.findAll()) {
             int members = com.example.qarin.service.Mappers.members(r);
             r.getQuotes().stream().filter(q -> q.getMembersAtSubmit() == 0).forEach(q -> q.setMembersAtSubmit(members));

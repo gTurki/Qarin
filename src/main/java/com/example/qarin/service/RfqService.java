@@ -249,7 +249,11 @@ public class RfqService {
             c.setRfq(r);
             c.setPosition(pos++);
             c.setName(cr.name());
-            c.setBenefits(cr.benefits());
+            String broken = com.example.qarin.domain.BenefitRules.violation(cr.benefits());
+            if (broken != null) {
+                throw ApiException.badRequest(cr.name() + ": " + broken);
+            }
+            c.setBenefits(com.example.qarin.domain.BenefitRules.normalize(cr.benefits()));
             // Preferred hospitals are optional: the insurer's network is compared against them when given.
             c.setHospitals(new HashSet<>(hospitals.findAllById(cr.hospitalIds())));
             c.setEmployees(cr.employees());

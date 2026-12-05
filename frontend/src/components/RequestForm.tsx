@@ -441,10 +441,8 @@ export function RequestForm({ existing }: { existing?: Rfq }) {
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <Field label="الحد السنوي للعضو *">
-              <Select value={cls.benefits.annualLimit ?? ""} onChange={(e) => setBenefit({ annualLimit: Number(e.target.value) })}>
-                {RULES.annualLimitOptions.map((v) => <option key={v} value={v}>{money(v)} ريال</option>)}
-              </Select>
+            <Field label="الحد السنوي للعضو" hint="حد ثابت لجميع الوثائق وفق تعليمات هيئة التأمين">
+              <Input value={`${money(RULES.annualLimit)} ريال`} readOnly disabled />
             </Field>
             <Field label="الغرفة *">
               <Select value={cls.benefits.roomType ?? "SHARED"} onChange={(e) => setBenefit({ roomType: e.target.value as RoomType })}>

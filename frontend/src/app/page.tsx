@@ -92,7 +92,7 @@ export default function Home() {
             <Lock className="mt-1 shrink-0 text-amber" />
             <div>
               <div className="font-bold">كل التواصل عبر قارن</div>
-              <p className="mt-1 text-sm text-white/75">لا يظهر اسم العميل لشركات التأمين، ولا تُتاح لها بيانات الموظفين والمطالبات إلا بعد التزامها بالتسعير. والعميل وحده يطّلع على جميع العروض.</p>
+              <p className="mt-1 text-sm text-white/75">لا يظهر اسم العميل لشركات التأمين، ولا تُتاح لها ملفات الموظفين والمطالبات إلا بعد التزامها بالتسعير. والعميل وحده يطّلع على جميع العروض.</p>
             </div>
           </div>
         </div>

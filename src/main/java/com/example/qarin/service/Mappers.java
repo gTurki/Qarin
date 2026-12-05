@@ -89,11 +89,9 @@ public final class Mappers {
         boolean quoted = r.getQuotes().stream().anyMatch(q -> q.getInsurer().getId().equals(insurerId) && q.getStatus() != QuoteStatus.WITHDRAWN);
         boolean started = quoted || r.getPricingIntents().stream().anyMatch(p -> p.getInsurer().getId().equals(insurerId));
         ClientCompany c = r.getCompany();
-        List<RfqClassDto> classes = r.getClasses().stream().map(x -> started
-                ? new RfqClassDto(x.getId(), x.getName(), x.getBenefits(), hospitals(x.getHospitals()),
-                        x.getEmployees(), x.getSpouses(), x.getChildren(), x.getSeniors(), x.totalMembers(), null)
-                : new RfqClassDto(x.getId(), x.getName(), x.getBenefits(), hospitals(x.getHospitals()),
-                        0, 0, 0, 0, x.totalMembers(), null)).toList();
+        // Members per class and relation are part of the summary; only the files unlock after committing.
+        List<RfqClassDto> classes = r.getClasses().stream().map(x -> new RfqClassDto(x.getId(), x.getName(), x.getBenefits(),
+                hospitals(x.getHospitals()), x.getEmployees(), x.getSpouses(), x.getChildren(), x.getSeniors(), x.totalMembers(), null)).toList();
         return new RfqDto(r.getId(), r.getReference(), r.getTitle(), r.getStatus(), r.getRevision(),
                 reveal != null ? reveal.name() : anonymousClient(r), c.getSector(), c.getCity(),
                 r.getPolicyStart(), r.getDeadline(), redactContacts(r.getNotes()),
