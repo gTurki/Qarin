@@ -29,7 +29,7 @@ Request:
   "classes": [
     {
       "rfqClassId": 1,
-      "name": "الإدارة (A)",
+      "name": "الفئة A",
       "benefits": {
         "annualLimit": 1000000, "roomType": "PRIVATE", "dentalLimit": 5000, "opticalLimit": 1500,
         "maternityLimit": 20000, "opCopayPercent": 10, "opCopayCap": 50, "pharmacyCopayPercent": 10,

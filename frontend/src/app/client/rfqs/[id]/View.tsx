@@ -6,7 +6,7 @@ import { useParams } from "next/navigation";
 import { Pencil, Send, Sparkles } from "lucide-react";
 import { api, del, post } from "@/lib/api";
 import { useRequireRole } from "@/lib/auth";
-import { date, hiddenBenefitKeys, money, roomLabels } from "@/lib/format";
+import { date, forClass, hiddenBenefitKeys, money, roomLabels } from "@/lib/format";
 import type { CellStatus, Comparison, Rfq, Summary } from "@/lib/types";
 import { PageHeader, Shell } from "@/components/Shell";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -128,7 +128,7 @@ export default function RfqPage() {
         }))}
         otherDiffs={board.otherDiffs}
         notes={board.notes}
-        summaryTitle={(c) => (summary ? "ملخص العروض" : `ملخص الفروقات لفئة ${c.label}`)}
+        summaryTitle={(c) => (summary ? "ملخص العروض" : `ملخص الفروقات ${forClass(c.label)}`)}
         summaryAction={!summary && (
           <Button variant="secondary" disabled={summaryBusy} onClick={loadSummary}>
             <Sparkles size={16} /> {summaryBusy ? "جاري التحليل..." : "ملخص كامل بالذكاء الاصطناعي"}

@@ -37,8 +37,8 @@ const D = {
     { k: "مستشفى المواساة - الرياض", v: 356_000, n: 602 },
   ],
   classes: [
-    { k: "الإدارة (A)", members: 64, perMember: 16_900, loss: 71 },
-    { k: "الموظفون (B)", members: 234, perMember: 12_100, loss: 84 },
+    { k: "الفئة A", members: 64, perMember: 16_900, loss: 71 },
+    { k: "الفئة B", members: 234, perMember: 12_100, loss: 84 },
   ],
 };
 

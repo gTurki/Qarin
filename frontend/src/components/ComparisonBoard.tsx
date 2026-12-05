@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { AlertTriangle, CheckCircle2, Printer } from "lucide-react";
-import { money } from "@/lib/format";
+import { forClass, money, ofClass } from "@/lib/format";
 import { AiTag, Button, Card, cx } from "./ui";
 
 /** ✓ meets the request · ↑ above it · ↓ below it · ؟ needs confirmation · — not requested. */
@@ -202,7 +202,7 @@ export function ComparisonBoard({
                 {o.fullName && <div className="truncate text-xs text-muted" title={o.fullName}>{o.fullName}</div>}
               </div>
               <div className="text-[28px] font-bold leading-none">{money(price?.perPerson == null ? null : Math.round(price.perPerson))}</div>
-              <div className="text-[13px] text-muted">ريال للشخص في فئة {cls.label} · بدون ضريبة</div>
+              <div className="text-[13px] text-muted">ريال للشخص في {ofClass(cls.label)} · بدون ضريبة</div>
               {cls.cardNotes[o.id] && <div className="text-sm text-ink-soft">{cls.cardNotes[o.id]}</div>}
               <div className="mt-auto pt-2">
                 {isPicked ? (
@@ -308,7 +308,7 @@ export function ComparisonBoard({
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <AiTag />
-            <h2 className="text-lg font-bold text-up">{summaryTitle ? summaryTitle(cls) : `ملخص الفروقات لفئة ${cls.label}`}</h2>
+            <h2 className="text-lg font-bold text-up">{summaryTitle ? summaryTitle(cls) : `ملخص الفروقات ${forClass(cls.label)}`}</h2>
           </div>
           {summaryAction}
         </div>
@@ -319,7 +319,7 @@ export function ComparisonBoard({
 
       {pendingOffer && (
         <div className="no-print sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-3 rounded-[14px] border-2 border-brand bg-white px-5 py-4 shadow-lg">
-          <div><strong>اخترتم {pendingOffer.name}</strong> لفئة {cls.label}. {pickNote}</div>
+          <div><strong>اخترتم {pendingOffer.name}</strong> {forClass(cls.label)}. {pickNote}</div>
           <div className="flex gap-2">
             <Button variant="secondary" onClick={() => setPending(null)}>تراجع</Button>
             <Button disabled={busy} onClick={confirm}>تأكيد الاختيار</Button>
@@ -397,7 +397,7 @@ function AllClasses({ offers, classes, onOpen, onNegotiate, negotiated }: {
               <div className="text-[13px] text-muted">ريال لكل الفئات ({members} عضو) · بدون ضريبة{!t.complete && " · لم يُسعّر جميع الفئات"}</div>
               <div className="text-sm text-ink-soft">متوسط الشخص {money(t.perPerson == null ? null : Math.round(t.perPerson))} ريال</div>
               <div className="mt-auto pt-2 text-sm">
-                {picks.length ? <span className="font-semibold text-brand">✓ مختار لفئة {picks.join("، ")}</span> : <span className="text-muted">لم يُختر لأي فئة</span>}
+                {picks.length ? <span className="font-semibold text-brand">✓ مختار {picks.length === 1 ? forClass(picks[0]) : `للفئات ${picks.map((p) => p.replace(/^ال?فئةs+/, "")).join("، ")}`}</span> : <span className="text-muted">لم يُختر لأي فئة</span>}
                 {onNegotiate && <NegotiateButton name={o.name} done={!!negotiated[o.id]} onSend={(note) => onNegotiate(o.id, note)} />}
               </div>
             </div>

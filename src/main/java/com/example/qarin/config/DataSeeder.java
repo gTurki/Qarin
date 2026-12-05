@@ -83,11 +83,11 @@ public class DataSeeder implements ApplicationRunner {
         // ---- Demo Day scenario: two classes, five hospitals, three quotes.
         List<Hospital> five = List.of(h.get("habib-olaya"), h.get("kingdom"), h.get("dallah"), h.get("mouwasat-ryd"), h.get("german-ryd"));
         Rfq demo = rfq(masar, "تجديد التأمين الطبي للموظفين 2027", RfqStatus.OPEN, 9);
-        RfqClass a = rfqClass(demo, "الإدارة (A)", 0, BenefitSpec.builder()
+        RfqClass a = rfqClass(demo, "الفئة A", 0, BenefitSpec.builder()
                 .annualLimit(1_000_000).roomType(RoomType.PRIVATE).dentalLimit(5000).opticalLimit(1500)
                 .maternityLimit(20000).opCopayPercent(10).opCopayCap(50).pharmacyCopayPercent(10)
                 .chronicCovered(true).preexistingCovered(true).worldwideEmergency(true).build(), five, 18, 14, 30, 2);
-        RfqClass b = rfqClass(demo, "الموظفون (B)", 1, BenefitSpec.builder()
+        RfqClass b = rfqClass(demo, "الفئة B", 1, BenefitSpec.builder()
                 .annualLimit(1_000_000).roomType(RoomType.SHARED).dentalLimit(2000).opticalLimit(800)
                 .maternityLimit(15000).opCopayPercent(20).opCopayCap(100).pharmacyCopayPercent(20)
                 .chronicCovered(true).preexistingCovered(true).worldwideEmergency(false).build(), five, 120, 40, 70, 4);
@@ -113,7 +113,7 @@ public class DataSeeder implements ApplicationRunner {
         // ---- Second open request, one quote so far.
         Rfq food = rfq(khaleej, "التأمين الطبي لعمال المصنع", RfqStatus.OPEN, 14);
         List<Hospital> east = List.of(h.get("mouwasat-dmm"), h.get("almana"), h.get("dmc"));
-        RfqClass fc = rfqClass(food, "العمال (C)", 0, BenefitSpec.builder()
+        RfqClass fc = rfqClass(food, "الفئة C", 0, BenefitSpec.builder()
                 .annualLimit(500_000).roomType(RoomType.SHARED).dentalLimit(1000).opticalLimit(500)
                 .maternityLimit(10000).opCopayPercent(20).opCopayCap(75).pharmacyCopayPercent(20)
                 .chronicCovered(true).preexistingCovered(true).worldwideEmergency(false).build(), east, 260, 30, 45, 0);
@@ -124,7 +124,7 @@ public class DataSeeder implements ApplicationRunner {
         // ---- Historic awarded request, for market statistics.
         Rfq old = rfq(khaleej, "التأمين الطبي للإدارة 2026", RfqStatus.AWARDED, -200);
         List<Hospital> eastPremium = List.of(h.get("habib-khobar"), h.get("almana"), h.get("moosa"));
-        RfqClass oc = rfqClass(old, "الإدارة (A)", 0, BenefitSpec.builder()
+        RfqClass oc = rfqClass(old, "الفئة A", 0, BenefitSpec.builder()
                 .annualLimit(1_000_000).roomType(RoomType.PRIVATE).dentalLimit(4000).opticalLimit(1200)
                 .maternityLimit(20000).opCopayPercent(10).opCopayCap(50).pharmacyCopayPercent(10)
                 .chronicCovered(true).preexistingCovered(true).worldwideEmergency(true).build(), eastPremium, 25, 18, 40, 1);
@@ -318,31 +318,31 @@ public class DataSeeder implements ApplicationRunner {
         r1.setReference("QRN-2026-42011");
         r1.setNotes("نفضّل شبكة طبية واسعة داخل جدة، ونرغب بتغطية الأسنان في الفئات العليا. للاستفسار: 0551234567 أو hr@redsea-markets.sa");
         rfqClass(r1, "الإدارة العليا (VIP)", 0, gold, top.apply("جدة"), 12, 10, 24, 2);
-        rfqClass(r1, "المدراء (A)", 1, gold, top.apply("جدة"), 40, 30, 70, 4);
-        rfqClass(r1, "المشرفون (B)", 2, silver, List.of(), 85, 50, 110, 3);
-        rfqClass(r1, "الموظفون (C)", 3, basic, List.of(), 175, 40, 60, 0);
+        rfqClass(r1, "الفئة A", 1, gold, top.apply("جدة"), 40, 30, 70, 4);
+        rfqClass(r1, "الفئة B", 2, silver, List.of(), 85, 50, 110, 3);
+        rfqClass(r1, "الفئة C", 3, basic, List.of(), 175, 40, 60, 0);
         rfqs.save(r1);
 
         ClientCompany factory = company("مصنع الشرقية للبلاستيك", "2050000004", "الصناعة", "الدمام");
         Rfq r2 = rfq(factory, "تجديد التأمين الطبي 2027", RfqStatus.OPEN, 3);
         r2.setReference("QRN-2026-42024");
-        rfqClass(r2, "الإدارة (A)", 0, silver, top.apply("الدمام"), 14, 10, 22, 1);
-        rfqClass(r2, "العمال (C)", 1, basic, List.of(), 80, 12, 20, 0);
+        rfqClass(r2, "الفئة A", 0, silver, top.apply("الدمام"), 14, 10, 22, 1);
+        rfqClass(r2, "الفئة C", 1, basic, List.of(), 80, 12, 20, 0);
         rfqs.save(r2);
 
         ClientCompany tech = company("حلول السحابة للتقنية", "1010000005", "التقنية", "الرياض");
         Rfq r3 = rfq(tech, "التأمين الطبي للموظفين 2027", RfqStatus.OPEN, 12);
         r3.setReference("QRN-2026-42037");
-        rfqClass(r3, "الإدارة (A)", 0, gold, top.apply("الرياض"), 8, 6, 12, 0);
-        rfqClass(r3, "الموظفون (B)", 1, silver, top.apply("الرياض"), 50, 22, 30, 2);
+        rfqClass(r3, "الفئة A", 0, gold, top.apply("الرياض"), 8, 6, 12, 0);
+        rfqClass(r3, "الفئة B", 1, silver, top.apply("الرياض"), 50, 22, 30, 2);
         rfqs.save(r3);
 
         ClientCompany transport = company("ساحل الشرق للنقل والخدمات اللوجستية", "2051000006", "النقل", "الخبر");
         Rfq r4 = rfq(transport, "تجديد التأمين الطبي 2027", RfqStatus.OPEN, 8);
         r4.setReference("QRN-2026-42049");
-        rfqClass(r4, "الإدارة (A)", 0, gold, top.apply("الخبر"), 9, 7, 15, 1);
-        rfqClass(r4, "المشرفون (B)", 1, silver, List.of(), 27, 15, 30, 0);
-        rfqClass(r4, "السائقون والعمال (C)", 2, basic, List.of(), 85, 10, 14, 0);
+        rfqClass(r4, "الفئة A", 0, gold, top.apply("الخبر"), 9, 7, 15, 1);
+        rfqClass(r4, "الفئة B", 1, silver, List.of(), 27, 15, 30, 0);
+        rfqClass(r4, "الفئة C", 2, basic, List.of(), 85, 10, 14, 0);
         rfqs.save(r4);
         log.info("Added four open demo requests for the insurer marketplace.");
     }
@@ -360,6 +360,12 @@ public class DataSeeder implements ApplicationRunner {
             }
             log.info("Brought saved requests and offers up to the regulatory benefit minimums.");
         }
+        // Class names show the class letter only ("الفئة A"), not a department such as "الإدارة (A)".
+        java.util.regex.Pattern dept = java.util.regex.Pattern.compile("^.+\\s\\(([A-Z])\\)$");
+        rfqs.findAll().forEach(r -> r.getClasses().forEach(c -> {
+            java.util.regex.Matcher m = c.getName() == null ? null : dept.matcher(c.getName().trim());
+            if (m != null && m.matches()) c.setName("الفئة " + m.group(1));
+        }));
         for (Rfq r : rfqs.findAll()) {
             int members = com.example.qarin.service.Mappers.members(r);
             r.getQuotes().stream().filter(q -> q.getMembersAtSubmit() == 0).forEach(q -> q.setMembersAtSubmit(members));

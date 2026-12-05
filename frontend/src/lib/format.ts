@@ -67,8 +67,8 @@ export const hiddenBenefitKeys = new Set(["pharmacyCopayPercent", "chronicCovere
 /** Last year's table of benefits (ToB) per class name, read from the claims file. Hard-coded for the demo. */
 export const lastYearToB = (className: string): Benefits => {
   const n = className.trim().toUpperCase();
-  const top = n === "VIP" || n.includes("(A)") || n === "A";
-  const mid = n === "B" || n.includes("(B)");
+  const top = n === "VIP" || n.includes("(A)") || n === "A" || n.endsWith(" A");
+  const mid = n === "B" || n.includes("(B)") || n.endsWith(" B");
   return {
     ...emptyBenefits(),
     annualLimit: RULES.annualLimit,
@@ -80,3 +80,8 @@ export const lastYearToB = (className: string): Benefits => {
     opCopayCap: n === "VIP" ? 0 : top ? 50 : 100,
   };
 };
+
+/** "فئة X" for a class name, or the name itself when it already reads "الفئة A". */
+export const ofClass = (name: string) => (/^ال?فئة\s/.test(name) ? name.replace(/^ال?فئة\s+/, "الفئة ") : `فئة ${name}`);
+/** "لفئة X", or "للفئة A" when the name already starts with "الفئة". */
+export const forClass = (name: string) => (/^ال?فئة\s/.test(name) ? name.replace(/^ال?فئة\s+/, "للفئة ") : `لفئة ${name}`);

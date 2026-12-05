@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, ArrowDown, Check, MessageSquareWarning, Undo2, ArrowLeft, ArrowRight, ArrowUp, Building2, FileCheck2, FileText, History, Lock, Upload } from "lucide-react";
 import { ApiError, api, download, post, put, upload } from "@/lib/api";
-import { RULES, date, emptyBenefits, lastYearToB, money } from "@/lib/format";
+import { RULES, date, emptyBenefits, lastYearToB, money, ofClass } from "@/lib/format";
 import type { Benefits, CensusResult, ClaimsSummary, Hospital, Profile, Rfq, RoomType } from "@/lib/types";
 import { PageHeader, Shell } from "./Shell";
 import { AiTag, Alert, Button, Card, Field, Input, SectionTitle, Select, cx } from "./ui";
@@ -133,7 +133,7 @@ export function RequestForm({ existing }: { existing?: Rfq }) {
         ...(!claims ? ["أرفقوا تقرير المطالبات السابقة (PDF)"] : []),
         ...(claims && claims.months < required ? [`تقرير المطالبات يغطي ${claims.months} شهر، والمطلوب ${required} شهر`] : []),
       ],
-      classes.flatMap((c) => benefitProblems(c).map((p) => `فئة ${c.name}: ${p}`)),
+      classes.flatMap((c) => benefitProblems(c).map((p) => `${ofClass(c.name)}: ${p}`)),
     ];
   })();
   const firstBlocked = blockers.findIndex((b) => b.length > 0);
@@ -429,7 +429,7 @@ export function RequestForm({ existing }: { existing?: Rfq }) {
               </div>
             }
           >
-            المنافع المطلوبة · فئة {cls.name}
+            المنافع المطلوبة · {ofClass(cls.name)}
           </SectionTitle>
 
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#A9BEF5] bg-[#F5F8FF] px-4 py-3">
@@ -474,7 +474,7 @@ export function RequestForm({ existing }: { existing?: Rfq }) {
 
           {classes.length > 1 && (
             <button className="self-start text-sm font-semibold text-brand" onClick={() => setClasses(classes.map((c) => ({ ...c, benefits: { ...cls.benefits }, hospitalIds: [...cls.hospitalIds] })))}>
-              نسخ منافع فئة {cls.name} لكل الفئات
+              نسخ منافع {ofClass(cls.name)} لكل الفئات
             </button>
           )}
         </Card>

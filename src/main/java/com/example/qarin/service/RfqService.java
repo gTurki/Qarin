@@ -237,7 +237,7 @@ public class RfqService {
             boolean priced = r.getQuotes().stream()
                     .anyMatch(q -> q.getClasses().stream().anyMatch(qc -> qc.getRfqClass() == old));
             if (priced) {
-                throw ApiException.badRequest("لا يمكن حذف الفئة " + old.getName() + " لأن شركات تأمين سعّرتها");
+                throw ApiException.badRequest("لا يمكن حذف " + (old.getName().startsWith("الفئة") ? old.getName() : "الفئة " + old.getName()) + " لأن شركات تأمين سعّرتها");
             }
             r.getClasses().remove(old);
         }
