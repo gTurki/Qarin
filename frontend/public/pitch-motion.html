@@ -197,7 +197,7 @@ body{color:var(--cream);font-family:"IBM Plex Sans Arabic",sans-serif;-webkit-fo
 #s-demo .pw{margin-top:34px;font-size:30px;color:var(--sub)}
 
 /* ---------- 12. Team ---------- */
-.team{position:absolute;left:200px;right:200px;top:340px;display:flex;justify-content:center;gap:50px;flex-wrap:wrap}
+.team{position:absolute;left:120px;right:120px;top:340px;display:flex;justify-content:center;gap:40px;flex-wrap:nowrap}
 .mb{width:280px;display:flex;flex-direction:column;align-items:center;gap:18px;text-align:center}
 .mb .av{width:200px;height:200px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#1b5a55,#0c2928);border:2px solid rgba(47,179,162,.5);display:grid;place-items:center;overflow:hidden;font-family:var(--fh);font-size:72px;color:var(--teal)}
 .mb .av img{width:100%;height:100%;object-fit:cover}
@@ -416,10 +416,11 @@ body{color:var(--cream);font-family:"IBM Plex Sans Arabic",sans-serif;-webkit-fo
 /* Team: edit names, roles and optional photo paths (e.g. 'pitch/team/name.jpg' in frontend/public). */
 const CONFIG = {
   team: [
-    { name: 'اسم العضو', role: 'الدور', photo: '' },
-    { name: 'اسم العضو', role: 'الدور', photo: '' },
-    { name: 'اسم العضو', role: 'الدور', photo: '' },
-    { name: 'اسم العضو', role: 'الدور', photo: '' },
+    { name: 'أسامة حارث', role: 'أخصائي تأمين · صاحب الفكرة', photo: 'pitch/team/osama.jpg' },
+    { name: 'عبدالرحمن الموسى', role: 'أخصائي تأمين واكتواري', photo: 'pitch/team/abdulrahman.jpg' },
+    { name: 'تركي الغامدي', role: 'مطوّر الأنظمة الخلفية', photo: 'pitch/team/turki.jpg' },
+    { name: 'لينا ناصر', role: 'مهندسة ذكاء اصطناعي · NLP', photo: 'pitch/team/leena.jpg' },
+    { name: 'جنى الزبيدي', role: 'مهندسة ذكاء اصطناعي · علم البيانات', photo: 'pitch/team/jana.jpg' },
   ],
   typeSpeed: 40,
 };
