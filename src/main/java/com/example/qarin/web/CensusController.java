@@ -16,7 +16,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 
-/** Member list upload: per-class census plus data checks. Employer and broker only. */
+/** Member list upload: per-class census plus data checks. Employer only. */
 @RestController
 @RequestMapping("/api/client/census")
 public class CensusController {

@@ -28,7 +28,7 @@ public class User {
     @Column(nullable = false)
     private Role role;
 
-    /** Set for CLIENT and BROKER users. */
+    /** Set for CLIENT users. */
     @ManyToOne(fetch = FetchType.LAZY)
     private ClientCompany company;
 

@@ -19,7 +19,7 @@ const ageText = (months: number) => {
 
 /** Company profile: entered once, reused by every request. */
 export default function ProfilePage() {
-  const { ready } = useRequireRole(["CLIENT", "BROKER"]);
+  const { ready } = useRequireRole(["CLIENT"]);
   const [p, setP] = useState<Profile | null>(null);
   const [form, setForm] = useState({ name: "", crNumber: "", sector: "", city: "", foundedOn: "" });
   const [error, setError] = useState<string | null>(null);

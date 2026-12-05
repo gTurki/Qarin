@@ -1,4 +1,4 @@
-export type Role = "CLIENT" | "INSURER" | "BROKER" | "REGULATOR";
+export type Role = "CLIENT" | "INSURER" | "REGULATOR";
 export type RoomType = "WARD" | "SHARED" | "SEMI_PRIVATE" | "PRIVATE" | "SUITE";
 export type RfqStatus = "DRAFT" | "OPEN" | "CLOSED" | "AWARDED";
 

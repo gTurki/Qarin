@@ -69,7 +69,6 @@ public class DataSeeder implements ApplicationRunner {
         ClientCompany khaleej = company("مصنع الخليج للأغذية", "2050000002", "الصناعات الغذائية", "الدمام");
 
         user("client@qarin.sa", "سارة العتيبي - الموارد البشرية", Role.CLIENT, masar, null);
-        user("broker@qarin.sa", "خالد الحربي - وسيط تأمين", Role.BROKER, masar, null);
         user("food@qarin.sa", "عبدالله الدوسري - الموارد البشرية", Role.CLIENT, khaleej, null);
         user("nakheel@qarin.sa", "مكتتب - النخيل", Role.INSURER, null, nakheel);
         user("dir@qarin.sa", "مكتتب - درع الصحة", Role.INSURER, null, dir);

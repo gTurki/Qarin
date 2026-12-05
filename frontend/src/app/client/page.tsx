@@ -13,7 +13,7 @@ import { Alert, Button, Card, SectionTitle, Spinner, cx } from "@/components/ui"
 
 /** Client home: tracks the current request from draft to award. */
 export default function ClientHome() {
-  const { user, ready } = useRequireRole(["CLIENT", "BROKER"]);
+  const { user, ready } = useRequireRole(["CLIENT"]);
   const [rfqs, setRfqs] = useState<Rfq[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 

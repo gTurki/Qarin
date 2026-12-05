@@ -17,7 +17,7 @@ const markOf: Record<CellStatus, Mark> = { MATCH: "ok", BETTER: "up", WORSE: "do
 
 export default function RfqPage() {
   const { id } = useParams<{ id: string }>();
-  const { ready } = useRequireRole(["CLIENT", "BROKER"]);
+  const { ready } = useRequireRole(["CLIENT"]);
   const [data, setData] = useState<Comparison | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [summary, setSummary] = useState<Summary | null>(null);

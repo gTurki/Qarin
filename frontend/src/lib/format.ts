@@ -22,7 +22,6 @@ export const statusLabels: Record<RfqStatus, string> = {
 
 export const roleLabels: Record<Role, string> = {
   CLIENT: "صاحب عمل",
-  BROKER: "وسيط",
   INSURER: "شركة تأمين",
   REGULATOR: "هيئة التأمين",
 };

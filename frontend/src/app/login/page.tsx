@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Building2, Landmark, ShieldCheck, UserCog } from "lucide-react";
+import { Building2, Landmark, ShieldCheck } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { homeFor } from "@/lib/format";
 import { Logo } from "@/components/Logo";
@@ -11,7 +11,6 @@ import { Alert, Button, Field, Input } from "@/components/ui";
 const DEMO_PASSWORD = "Qarin@2026";
 const demo = [
   { email: "client@qarin.sa", label: "صاحب عمل", sub: "شركة مسار للمقاولات", icon: Building2 },
-  { email: "broker@qarin.sa", label: "وسيط", sub: "نيابة عن شركة مسار", icon: UserCog },
   { email: "nakheel@qarin.sa", label: "شركة تأمين", sub: "النخيل للتأمين", icon: ShieldCheck },
   { email: "dir@qarin.sa", label: "شركة تأمين", sub: "درع الصحة للتأمين", icon: ShieldCheck },
   { email: "mathalla@qarin.sa", label: "شركة تأمين", sub: "مظلة للتأمين التعاوني", icon: ShieldCheck },

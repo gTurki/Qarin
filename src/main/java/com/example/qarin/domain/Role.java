@@ -6,8 +6,6 @@ public enum Role {
     CLIENT,
     /** Insurance company. Sees open requests (benefits only) and its own quotes only. */
     INSURER,
-    /** Broker acting on behalf of clients. Same visibility as the client it represents. */
-    BROKER,
     /** Insurance Authority. Sees aggregated market data. */
     REGULATOR
 }

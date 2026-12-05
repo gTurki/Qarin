@@ -13,7 +13,7 @@ import type { RealCellStatus, RealOverview, RealRequest } from "@/lib/types";
 const markOf: Record<RealCellStatus, Mark> = { MATCH: "ok", BETTER: "up", WORSE: "down", MISSING: "down", UNKNOWN: "ask", NA: "none" };
 
 export default function RealOffersPage() {
-  const { ready } = useRequireRole(["CLIENT", "BROKER"]);
+  const { ready } = useRequireRole(["CLIENT"]);
   const [data, setData] = useState<RealOverview | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [active, setActive] = useState(0);

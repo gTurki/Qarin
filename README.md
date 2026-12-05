@@ -9,7 +9,7 @@ Insurance Authority Barmajan 2026 (برمجان هيئة التأمين, AI & Da
 
 | Role | What they see |
 |---|---|
-| Employer (`CLIENT`) and broker (`BROKER`) | Company profile once (CR number, founding date). A four-step request: claims-experience PDF (30 months, or since founding for companies under 2.5 years), census from Excel (read-only, classes reorderable), benefits per class within regulatory floors, review. Track the request from the home page. Compare all quotes per class or for all classes, pick per class, ask an insurer to negotiate. Policy performance dashboard. |
+| Employer (`CLIENT`) | Company profile once (CR number, founding date). A four-step request: claims-experience PDF (30 months, or since founding for companies under 2.5 years), census from Excel (read-only, classes reorderable), benefits per class within regulatory floors, review. Track the request from the home page. Compare all quotes per class or for all classes, pick per class, ask an insurer to negotiate. Policy performance dashboard. |
 | Insurer (`INSURER`) | Open requests (benefits, hospitals, census). Price per member category, per class. Never sees another insurer's price. Smart price suggestion and PDF extraction hooks. |
 | Regulator (`REGULATOR`) | Market benefit levels, aggregated price per member, compliance per insurer, gaps caught before contract. |
 
@@ -64,7 +64,6 @@ Password for every account: `Qarin@2026`. The login page has one-click buttons.
 | Email | Role |
 |---|---|
 | `client@qarin.sa` | Employer, شركة مسار للمقاولات |
-| `broker@qarin.sa` | Broker for the same employer |
 | `nakheel@qarin.sa`, `dir@qarin.sa`, `mathalla@qarin.sa` | Insurers that already quoted |
 | `rawa@qarin.sa` | Insurer that has not quoted yet (use it live) |
 | `ia@qarin.sa` | Insurance Authority |
@@ -101,15 +100,15 @@ network membership in the demo is invented.
 | POST | `/api/auth/login` | public |
 | POST | `/api/auth/password` | any signed-in user |
 | GET | `/api/hospitals`, `/api/insurers` | public |
-| GET/POST | `/api/client/rfqs` | client, broker |
-| GET/PUT | `/api/client/rfqs/{id}` | client, broker |
-| POST | `/api/client/rfqs/{id}/publish`, `/close`, `/award/{quoteId}` | client, broker |
-| POST/DELETE | `/api/client/rfqs/{id}/classes/{classId}/pick/{quoteId}`, `/classes/{classId}/pick` | client, broker |
-| POST | `/api/client/rfqs/{id}/quotes/{quoteId}/negotiate` | client, broker |
-| GET/PUT | `/api/client/profile` | client, broker |
-| POST | `/api/client/claims/extract` (multipart PDF) | client, broker |
-| POST/GET | `/api/client/census/check` (multipart xlsx/csv), `/api/client/census/template` | client, broker |
-| GET | `/api/client/rfqs/{id}/comparison`, `/summary` | client, broker |
+| GET/POST | `/api/client/rfqs` | client |
+| GET/PUT | `/api/client/rfqs/{id}` | client |
+| POST | `/api/client/rfqs/{id}/publish`, `/close`, `/award/{quoteId}` | client |
+| POST/DELETE | `/api/client/rfqs/{id}/classes/{classId}/pick/{quoteId}`, `/classes/{classId}/pick` | client |
+| POST | `/api/client/rfqs/{id}/quotes/{quoteId}/negotiate` | client |
+| GET/PUT | `/api/client/profile` | client |
+| POST | `/api/client/claims/extract` (multipart PDF) | client |
+| POST/GET | `/api/client/census/check` (multipart xlsx/csv), `/api/client/census/template` | client |
+| GET | `/api/client/rfqs/{id}/comparison`, `/summary` | client |
 | GET | `/api/insurer/rfqs`, `/api/insurer/rfqs/{id}` | insurer |
 | GET/POST | `/api/insurer/rfqs/{id}/quote` | insurer |
 | POST | `/api/insurer/rfqs/{id}/start-pricing` | insurer |

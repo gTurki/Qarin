@@ -11,7 +11,7 @@ import type { Rfq } from "@/lib/types";
 
 export default function EditView() {
   const { id } = useParams<{ id: string }>();
-  const { ready } = useRequireRole(["CLIENT", "BROKER"]);
+  const { ready } = useRequireRole(["CLIENT"]);
   const [rfq, setRfq] = useState<Rfq | null>(null);
   const [error, setError] = useState<string | null>(null);
 

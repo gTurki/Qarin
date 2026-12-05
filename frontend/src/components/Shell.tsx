@@ -14,10 +14,6 @@ const links = {
     { href: "/client", label: "طلباتي", icon: FileText },
     { href: "/insights", label: "مؤشرات وثيقتكم", icon: BarChart3 },
   ],
-  BROKER: [
-    { href: "/client", label: "طلب العميل", icon: FileText },
-    { href: "/insights", label: "مؤشرات الوثيقة", icon: BarChart3 },
-  ],
   INSURER: [
     { href: "/insurer", label: "الطلبات المتاحة", icon: Building2 },
     { href: "/insurer/quotes", label: "متابعة عروضي", icon: FileText },
@@ -29,7 +25,7 @@ const links = {
   ],
 } as const;
 
-const portal = { CLIENT: "بوابة الشركات", BROKER: "بوابة الوسطاء", INSURER: "بوابة شركات التأمين", REGULATOR: "هيئة التأمين" } as const;
+const portal = { CLIENT: "بوابة الشركات", INSURER: "بوابة شركات التأمين", REGULATOR: "هيئة التأمين" } as const;
 
 export function Shell({ children, ready = true, badge }: { children: ReactNode; ready?: boolean; badge?: ReactNode }) {
   const { user, logout } = useAuth();
@@ -76,7 +72,7 @@ export function Shell({ children, ready = true, badge }: { children: ReactNode; 
                     </span>
                   </>
                 );
-                return user.role === "CLIENT" || user.role === "BROKER" ? (
+                return user.role === "CLIENT" ? (
                   <Link href="/client/profile" title="ملف الشركة" style={{ color: "inherit" }}
                     className={cx("flex items-center gap-2 rounded-xl px-2 py-1.5 hover:bg-canvas", pathname === "/client/profile" && "bg-mint")}>
                     {inner}

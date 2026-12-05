@@ -12,8 +12,8 @@ import { Alert, Spinner } from "@/components/ui";
 
 /** Clients see their own policy performance; insurers and the regulator see market benefit levels. */
 export default function InsightsPage() {
-  const { user, ready } = useRequireRole(["CLIENT", "BROKER", "INSURER", "REGULATOR"]);
-  const isClient = user?.role === "CLIENT" || user?.role === "BROKER";
+  const { user, ready } = useRequireRole(["CLIENT", "INSURER", "REGULATOR"]);
+  const isClient = user?.role === "CLIENT";
   const isInsurer = user?.role === "INSURER";
   const [m, setM] = useState<MarketInsights | null>(null);
   const [error, setError] = useState<string | null>(null);

@@ -9,7 +9,7 @@ import { Alert, Button, Card, Field, Input } from "@/components/ui";
 
 /** Accounts are provisioned by Qarin; users replace the initial password here. */
 export default function PasswordPage() {
-  const { ready } = useRequireRole(["CLIENT", "BROKER", "INSURER", "REGULATOR"]);
+  const { ready } = useRequireRole(["CLIENT", "INSURER", "REGULATOR"]);
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [again, setAgain] = useState("");
