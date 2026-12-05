@@ -67,7 +67,6 @@ export default function Tracking() {
     { tab: "submitted", label: "بانتظار قرار العميل", tone: "blue", n: count((s) => s === "submitted") },
     { tab: "won", label: "تم الاختيار", tone: "green", n: won },
     { tab: "lost", label: "لم يتم الاختيار", tone: "gray", n: count((s) => s === "lost") },
-    { tab: "att", label: "تحتاج متابعة", tone: "red", n: count((s) => s === "revision" || s === "expired") },
   ];
 
   return (
@@ -75,7 +74,7 @@ export default function Tracking() {
       <PageHeader title="تتبع الطلبات" sub="كل طلب التزمتم بتسعيره وحالته الحالية." />
       {error && <Alert>{error}</Alert>}
 
-      <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(140px,1fr))]">
+      <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
         {stats.map((c) => (
           <button key={c.tab} onClick={() => setTab(c.tab)}
             className={cx("flex flex-col gap-1.5 rounded-[14px] border bg-white px-[18px] py-4 text-right transition hover:border-brand", tab === c.tab ? "border-brand" : "border-line")}>
