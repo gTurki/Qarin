@@ -94,6 +94,7 @@ body{color:var(--cream);font-family:"IBM Plex Sans Arabic",sans-serif;-webkit-fo
 .cv-logo{display:flex;flex-direction:column;align-items:center;gap:26px;opacity:0;filter:blur(26px);transform:scale(1.06);transition:opacity 2.2s ease,filter 2.4s var(--e),transform 2.8s var(--e)}
 .cv-logo.on{opacity:1;filter:drop-shadow(0 30px 60px rgba(0,0,0,.5));transform:none}
 .cv-logo .nm{font-family:var(--fh);font-size:150px;font-weight:700;line-height:1}
+.cv-logo .en{font-family:var(--fh);font-size:40px;font-weight:600;letter-spacing:10px;color:var(--teal);direction:ltr;line-height:1;margin-top:22px}
 .cv-logo .tg{font-size:34px;color:var(--sub);font-weight:300}
 .cv-line{width:120px;height:3px;background:var(--acc);transform:scaleX(0);transition:transform 1.4s var(--e)}
 .cv-line.on{transform:scaleX(1);transition-delay:1.3s}
@@ -202,6 +203,68 @@ body{color:var(--cream);font-family:"IBM Plex Sans Arabic",sans-serif;-webkit-fo
 .mb .av{width:200px;height:200px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#1b5a55,#0c2928);border:2px solid rgba(47,179,162,.5);display:grid;place-items:center;overflow:hidden;font-family:var(--fh);font-size:72px;color:var(--teal)}
 .mb .av img{width:100%;height:100%;object-fit:cover}
 .mb h4{font-family:var(--fh);font-size:32px} .mb p{font-size:22px;color:var(--sub)}
+.mentors{position:absolute;left:200px;right:200px;bottom:130px;text-align:center;font-size:28px;color:var(--sub)}
+.mentors b{font-family:var(--fh);color:var(--acc2);margin-inline-end:14px}
+
+/* ---------- Problem in numbers ---------- */
+#s-stats .imp{top:300px}
+#s-stats .im .n{font-size:100px;direction:rtl;white-space:nowrap}
+#s-stats .im .src{font-size:19px;color:var(--sub);opacity:.75;margin-top:auto}
+.who{position:absolute;left:200px;right:200px;bottom:120px;display:flex;align-items:center;justify-content:center;gap:22px}
+.who b{font-family:var(--fh);font-size:30px;color:var(--acc2)}
+.who .chip{font-size:24px}
+.who .chip .ic{width:30px;height:30px;color:var(--teal)}
+
+/* ---------- Why now ---------- */
+.two{position:absolute;left:260px;right:260px;top:340px;display:grid;grid-template-columns:1fr 1fr;gap:50px}
+.two .pl{min-height:400px}
+.two .pl .ic{color:var(--acc)}
+.two .pl .k{font-size:22px;color:var(--teal);font-weight:500}
+
+/* ---------- Market ---------- */
+.rings{position:absolute;right:220px;top:300px;width:580px;height:580px}
+.ring{position:absolute;left:calc(50% - var(--w)/2);width:var(--w);height:var(--w);bottom:0;border-radius:50%;display:flex;justify-content:center;padding-top:var(--pt);font-family:var(--fh);font-weight:700}
+.ring[data-step]:not(.on){transform:scale(.6);transform-origin:50% 100%}
+.ring.r1{--w:580px;--pt:40px;background:radial-gradient(circle at 50% 30%,rgba(47,179,162,.16),rgba(47,179,162,.05));border:2px solid rgba(47,179,162,.45);font-size:40px;color:var(--teal)}
+.ring.r2{--w:390px;--pt:36px;background:rgba(242,149,74,.12);border:2px solid rgba(242,149,74,.55);font-size:36px;color:var(--acc2)}
+.ring.r3{--w:200px;--pt:0;align-items:center;background:var(--acc);color:#2a1406;font-size:30px;box-shadow:0 0 60px -6px rgba(242,149,74,.7)}
+.mk{position:absolute;left:200px;width:880px;top:300px;display:flex;flex-direction:column;gap:26px}
+.mk .row{padding:26px 34px;display:grid;grid-template-columns:230px 1fr;gap:6px 28px;align-items:baseline}
+.mk .lb{font-size:24px;color:var(--sub);grid-row:span 2}
+.mk .lb b{display:block;font-family:var(--fh);font-size:34px;color:var(--cream);direction:ltr;text-align:right}
+.mk .v{font-family:var(--fh);font-size:46px;font-weight:700;color:var(--acc)}
+.mk .d{font-size:22px;color:var(--sub);line-height:1.5}
+.foot{position:absolute;left:200px;right:200px;bottom:96px;text-align:center;font-size:21px;color:var(--sub);line-height:1.7}
+.foot b{color:var(--cream);font-weight:500}
+
+/* ---------- Business model ---------- */
+#s-biz .imp{top:310px}
+#s-biz .im .n{font-size:84px;line-height:1.2}
+#s-biz .im .n small{font-size:36px;color:var(--sub);font-weight:400}
+#s-biz .im .tagc{font-size:22px;color:var(--teal)}
+.gtm{position:absolute;left:200px;right:200px;bottom:120px;display:flex;flex-direction:column;gap:16px}
+.gtm .card{padding:22px 34px;font-size:26px;display:flex;gap:18px;align-items:center}
+.gtm .card b{font-family:var(--fh);color:var(--acc2);white-space:nowrap}
+
+/* ---------- Competition ---------- */
+.cmp{position:absolute;left:200px;right:200px;top:290px;border-collapse:separate;border-spacing:0;font-size:27px}
+.cmp th{font-family:var(--fh);font-size:28px;font-weight:600;color:var(--sub);padding:18px 20px;text-align:center}
+.cmp th:first-child{text-align:right}
+.cmp td{padding:20px;text-align:center;border-top:1px solid var(--line)}
+.cmp td:first-child{text-align:right;font-weight:500}
+.cmp .q{background:rgba(47,179,162,.12);color:var(--cream)}
+.cmp th.q{color:var(--teal);border-radius:20px 20px 0 0;font-size:34px}
+.cmp tr:last-child td.q{border-radius:0 0 20px 20px}
+.cmp .y{color:var(--ok);font-size:34px;font-weight:700} .cmp .p{color:var(--amber);font-size:34px;font-weight:700} .cmp .n{color:var(--red);font-size:30px;opacity:.85}
+.cmp .alt td{font-size:22px;color:var(--sub)}
+
+/* ---------- Roadmap ---------- */
+.road{position:absolute;left:170px;right:170px;top:330px;height:420px}
+.road svg.path{position:absolute;left:0;top:76px;width:100%;height:20px;overflow:visible}
+.road .st{position:absolute;top:0;width:330px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:20px}
+.road .cir{width:150px;height:150px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#16504c,#0c2928);border:2px solid rgba(47,179,162,.55);box-shadow:0 0 50px -10px rgba(47,179,162,.5);font-family:var(--fh);font-size:30px;font-weight:700;color:var(--teal);line-height:1.2;padding:10px}
+.road .st.now .cir{background:var(--acc);color:#2a1406;border-color:var(--acc);box-shadow:0 0 60px -6px rgba(242,149,74,.7)}
+.road p{font-size:25px;color:var(--cream);line-height:1.5}
 
 /* ---------- 13. End ---------- */
 #s-end .nm{font-family:var(--fh);font-size:170px;font-weight:700;line-height:1.1;margin-top:30px}
@@ -227,6 +290,7 @@ body{color:var(--cream);font-family:"IBM Plex Sans Arabic",sans-serif;-webkit-fo
     <div class="cv-logo x" data-step="0">
       <svg width="230" height="230" viewBox="0 0 40 40"><rect width="40" height="40" rx="11" fill="#0B6B6B"/><rect x="8" y="12" width="11" height="17" rx="2.5" fill="#fff" opacity=".45"/><rect x="18" y="9" width="14" height="22" rx="3" fill="#fff"/><path d="M21.5 20.5l3 3 5-6" fill="none" stroke="#0B6B6B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <div class="nm">قارِن</div>
+      <div class="en">QARIN</div>
       <div class="cv-line x" data-step="0"></div>
       <div class="tg">طلب واحد · مقارنة عادلة · بلا مفاجآت</div>
     </div>
@@ -266,6 +330,20 @@ body{color:var(--cream);font-family:"IBM Plex Sans Arabic",sans-serif;-webkit-fo
     <div class="tag a-right" data-step="1" style="--d:600ms"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3v18M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>نسبة تحمّل أعلى</div>
   </div>
   <div class="bot" data-step="2">والفرق لا يظهر إلا <span class="acc">بعد التعاقد</span></div>
+</section>
+
+<!-- ===================== المشكلة بالأرقام ===================== -->
+<section class="slide" id="s-stats">
+  <div class="kt" data-step="0">المشكلة بالأرقام</div>
+  <h2 class="ttl" data-step="0" style="top:140px">مشكلة حقيقية في أكبر فروع السوق</h2>
+  <div class="imp">
+    <div class="im card" data-step="1"><div class="n"><span class="count" data-to="3" data-dur="900" data-suf=" من 4">0</span></div><h4>مرشدين في البرمجان أكّدوا المشكلة</h4><p>تحقق نوعي · التالي: مقابلة 5 مسؤولي موارد بشرية</p></div>
+    <div class="im card" data-step="2"><div class="n"><span class="count" data-to="440" data-pre="+" data-suf=" ألف">0</span></div><h4>شكوى عالجتها الهيئة في 2025</h4><p>لكل فروع التأمين</p><div class="src">هيئة التأمين، تقرير السوق 2025</div></div>
+    <div class="im card" data-step="3"><div class="n"><span class="count" data-to="47.75" data-dec="2">0</span></div><h4>مليار ريال أقساط التأمين الصحي 2025</h4><p>أكبر فروع السوق، و14.47 مليون مستفيد</p><div class="src">هيئة التأمين، تقرير السوق 2025</div></div>
+  </div>
+  <div class="who" data-step="4"><b>من المتأثر؟</b>
+    <span class="chip"><svg class="ic" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>مسؤول الموارد البشرية المكلّف بالتأمين دون خبرة تأمينية</span>
+    <span class="chip"><svg class="ic" viewBox="0 0 24 24"><path d="M3 21h18M5 21V8h14v13M9 21v-5h6v5M12 3v5M9.5 5.5h5"/></svg>الموظفون الذين يجدون أن مستشفاهم غير مشمول</span></div>
 </section>
 
 <!-- ===================== 4. فخ الأرخص ===================== -->
@@ -347,6 +425,7 @@ body{color:var(--cream);font-family:"IBM Plex Sans Arabic",sans-serif;-webkit-fo
     <div class="pl card" data-step="3"><svg class="ic" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 10h8"/></svg><h4>التواصل داخل المنصة</h4><p>تُحجب أرقام الجوال والبريد من الملاحظات تلقائيًا قبل وصولها لشركات التأمين.</p>
       <div class="demo">للاستفسار: <span class="swap x" data-step="3" style="--sw:1.6s"><span class="old ltr">0551234567</span><span class="new redact">██████</span></span></div></div>
   </div>
+  <div class="foot" data-step="3" style="--d:600ms"><b>العميل وحده يرى كل الأسعار</b> · متوافقة مع نظام حماية البيانات الشخصية (PDPL)</div>
 </section>
 
 <!-- ===================== 9. ثلاث بوابات ===================== -->
@@ -358,8 +437,8 @@ body{color:var(--cream);font-family:"IBM Plex Sans Arabic",sans-serif;-webkit-fo
       <ul><li>طلب واحد بأربع خطوات</li><li>مقارنة فئةً بفئة وتوصية</li><li>اختيار شركة لكل فئة وطلب التفاوض</li><li>مؤشرات أداء الوثيقة الحالية</li></ul></div>
     <div class="rl card" data-step="2"><div class="hd"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg><h4>شركات التأمين</h4></div>
       <ul><li>طلبات مكتملة وواضحة من البداية</li><li>قالب عرض مُعبّأ مسبقًا</li><li>تتبع الطلبات ومهلة التسعير</li><li>أداء العملاء الحاليين</li></ul></div>
-    <div class="rl card" data-step="3"><div class="hd"><svg class="ic" viewBox="0 0 24 24"><path d="M3 21h18M4 10h16M12 3l8 5H4z"/><path d="M6 10v11M10 10v11M14 10v11M18 10v11"/></svg><h4>الإدارة والجهة الرقابية</h4></div>
-      <ul><li>إدارة الحسابات والجهات</li><li>متابعة جميع الطلبات</li><li>مؤشرات السوق ومستوى المنافع</li><li>الفجوات المكتشفة قبل التعاقد</li></ul></div>
+    <div class="rl card" data-step="3"><div class="hd"><svg class="ic" viewBox="0 0 24 24"><path d="M3 21h18M4 10h16M12 3l8 5H4z"/><path d="M6 10v11M10 10v11M14 10v11M18 10v11"/></svg><h4>هيئة التأمين والسوق</h4></div>
+      <ul><li>شفافية أعلى في التسعير</li><li>شكاوى أقل بعد التعاقد</li><li>بيانات سوق تدعم الرقابة</li><li>حماية المستفيدين</li></ul></div>
   </div>
 </section>
 
@@ -371,6 +450,80 @@ body{color:var(--cream);font-family:"IBM Plex Sans Arabic",sans-serif;-webkit-fo
     <div class="im card" data-step="1"><div class="n"><span class="count" data-to="1" data-dur="900">0</span></div><h4>طلب واحد</h4><p>بدلًا من مراسلة كل شركة تأمين على حدة</p></div>
     <div class="im card" data-step="2"><div class="n"><span class="count" data-to="100" data-suf="%">0</span></div><h4>مقارنة على المستشفيات نفسها</h4><p>لا على أسماء الشبكات المختلفة</p></div>
     <div class="im card" data-step="3"><div class="n okc">0</div><h4>مفاجآت بعد التعاقد</h4><p>كل نقص يظهر باللون الأحمر قبل التوقيع</p></div>
+  </div>
+</section>
+
+<!-- ===================== لماذا الآن ===================== -->
+<section class="slide" id="s-now">
+  <div class="kt" data-step="0">لماذا الآن؟</div>
+  <h2 class="ttl" data-step="0" style="top:140px">التقنية جاهزة، والجهة الرقابية مستعدة</h2>
+  <div class="two">
+    <div class="pl card" data-step="1"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><div class="k">التقنية</div><h4>نماذج اللغة تفهم غير المتخصص</h4><p>تحوّل إجابات مسؤول الموارد البشرية إلى جدول منافع منظّم، وتقرأ العروض بأي صيغة.</p></div>
+    <div class="pl card" data-step="2"><svg class="ic" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6L4.5 18.5A2 2 0 0 0 6.2 21h11.6a2 2 0 0 0 1.7-2.5L14 9V3"/><path d="M7 15h10"/></svg><div class="k">التنظيم</div><h4>هيئة التأمين تفتح الباب للابتكار</h4><p>أطلقت الهيئة مختبر الابتكار والبيئة التجريبية التنظيمية لاختبار نماذج كهذه.</p></div>
+  </div>
+</section>
+
+<!-- ===================== السوق ===================== -->
+<section class="slide" id="s-market">
+  <div class="kt" data-step="0">حجم السوق</div>
+  <h2 class="ttl" data-step="0" style="top:140px">سوق كبير، وبداية مركّزة</h2>
+  <div class="rings">
+    <div class="ring r1" data-step="1">TAM</div>
+    <div class="ring r2" data-step="2">SAM</div>
+    <div class="ring r3" data-step="3">SOM</div>
+  </div>
+  <div class="mk">
+    <div class="row card" data-step="1"><div class="lb">السوق الكلي<b>TAM</b></div><div class="v"><span class="count" data-to="47.75" data-dec="2">0</span> مليار ريال</div><div class="d">أقساط التأمين الصحي في المملكة 2025 · 14.47 مليون مستفيد (هيئة التأمين)</div></div>
+    <div class="row card" data-step="2"><div class="lb">السوق المستهدف<b>SAM</b></div><div class="v">≈ <span class="count" data-to="28">0</span> مليار ريال</div><div class="d">برامج الشركات المتوسطة والكبيرة بجداول منافع مخصّصة · تقدير Mordor Intelligence 2025</div></div>
+    <div class="row card" data-step="3"><div class="lb">الحصة القابلة للتحقيق<b>SOM</b></div><div class="v"><span class="count" data-to="150">0</span> شركة</div><div class="d">افتراض خلال 3 سنوات: نحو 60 ألف عضو ≈ 200 مليون ريال أقساط، أي ≈ 1.8 مليون ريال إيراد سنوي</div></div>
+  </div>
+  <div class="foot" data-step="3" style="--d:500ms"><b>العميل:</b> الشركة · <b>المستخدم:</b> مسؤول الموارد البشرية · <b>البديل اليوم:</b> وسيط تقليدي أو التواصل مع كل مؤمِّن يدويًا<br>المصدر: هيئة التأمين، تقرير سوق التأمين 2025 · متوسط القسط ≈ 3,300 ريال (47.75 مليار ÷ 14.47 مليون) · SAM وSOM تقديرات الفريق</div>
+</section>
+
+<!-- ===================== نموذج العمل ===================== -->
+<section class="slide" id="s-biz">
+  <div class="kt" data-step="0">نموذج العمل</div>
+  <h2 class="ttl" data-step="0" style="top:140px">الشركة تدفع مقابل قرار أوضح</h2>
+  <div class="imp">
+    <div class="im card" data-step="1"><div class="tagc">رسوم الطلب</div><div class="n"><span class="count" data-to="500">0</span> <small>ريال</small></div><h4>لكل طلب</h4><p>تدفعها الشركة بعد الطلب الأول، فالطلب الأول مجاني</p></div>
+    <div class="im card" data-step="2"><div class="tagc">اشتراك شركات التأمين</div><div class="n" style="font-size:64px">مجانًا</div><h4>للفترة الأولى</h4><p>الوصول إلى الطلبات وأداء العملاء: طلبات مكتملة وجاهزة للتسعير</p></div>
+    <div class="im card" data-step="3"><div class="tagc">تقارير السوق · اختياري</div><div class="n" style="font-size:64px">لاحقًا</div><h4>بعد التوسع</h4><p>مؤشرات مجمّعة ومجهولة الهوية</p></div>
+  </div>
+  <div class="gtm">
+    <div class="card" data-step="4"><b>كيف نصل إلى العملاء؟</b>مبيعات مباشرة لمسؤولي الموارد البشرية، وشراكات مع منصات الرواتب والموارد البشرية</div>
+    <div class="card" data-step="4" style="--d:200ms"><b>اقتصاديات الوحدة:</b>معالجة الطلب آلية في معظمها مقابل 500 ريال، والقرار الصحيح يوفّر على الشركة أكثر من ذلك في الوثيقة</div>
+  </div>
+</section>
+
+<!-- ===================== المنافسة ===================== -->
+<section class="slide" id="s-compete">
+  <div class="kt" data-step="0">المنافسة</div>
+  <h2 class="ttl" data-step="0" style="top:140px">المقارنة بالمستشفى والمنفعة، لا باسم الشبكة</h2>
+  <table class="cmp" data-step="1">
+    <tr><th>المعيار</th><th class="q">قارِن</th><th>وسطاء التأمين</th><th>منصات المقارنة الحالية</th><th>الطريقة الحالية (يدوية)</th></tr>
+    <tr><td>طلب موحّد لجميع شركات التأمين</td><td class="q y">✔</td><td class="p">~</td><td class="p">~</td><td class="n">✘</td></tr>
+    <tr><td>مقارنة المستشفيات والمنافع فئةً بفئة</td><td class="q y">✔</td><td class="p">~</td><td class="n">✘</td><td class="n">✘</td></tr>
+    <tr><td>كشف النقص قبل التعاقد بالذكاء الاصطناعي</td><td class="q y">✔</td><td class="n">✘</td><td class="n">✘</td><td class="n">✘</td></tr>
+    <tr><td>حماية هوية الشركة وبياناتها</td><td class="q y">✔</td><td class="p">~</td><td class="p">~</td><td class="n">✘</td></tr>
+    <tr class="alt"><td>البديل الحالي</td><td class="q">قائمة مستشفيات موحّدة ووكيل ذكي</td><td>مراسلة كل شركة تأمين على حدة</td><td>تركّز على الأفراد والمركبات</td><td>ملفات Excel وPDF ومقارنة يدوية</td></tr>
+  </table>
+  <div class="foot" data-step="2">✔ متوفر · ~ جزئيًا · ✘ غير متوفر &nbsp;·&nbsp; <b>منصات المقارنة الحالية تركّز غالبًا على الأفراد والمركبات، لا على التأمين الصحي للشركات</b></div>
+</section>
+
+<!-- ===================== خارطة الطريق ===================== -->
+<section class="slide" id="s-road">
+  <div class="kt" data-step="0">خارطة الطريق</div>
+  <h2 class="ttl" data-step="0" style="top:140px">النموذج يعمل اليوم، والتالي تجربة حقيقية</h2>
+  <div class="road">
+    <svg class="path" viewBox="0 0 1580 20" preserveAspectRatio="none"><path class="draw x" data-step="1" pathLength="1" d="M1415,10 H165" stroke="rgba(47,179,162,.55)" stroke-width="3" fill="none"/><path class="flow" d="M1415,10 H165" stroke="var(--acc)" stroke-width="3" opacity=".7"/></svg>
+    <div class="st now" data-step="1" style="right:0"><div class="cir">الآن<br><span style="font-size:20px">الهاكاثون</span></div><p>نموذج أولي يعمل ببوابات الشركات وشركات التأمين والإدارة</p></div>
+    <div class="st" data-step="2" style="right:417px"><div class="cir">3 أشهر</div><p>تجربة مع شركة تأمين واحدة و10 شركات</p></div>
+    <div class="st" data-step="3" style="right:834px"><div class="cir">6 أشهر</div><p>قراءة العروض بالذكاء الاصطناعي، وأول عميل دافع</p></div>
+    <div class="st" data-step="4" style="left:0"><div class="cir">12 شهرًا</div><p>التوسع إلى 5 شركات تأمين وربطها عبر APIs</p></div>
+  </div>
+  <div class="gtm">
+    <div class="card" data-step="5"><b>احتياجاتنا:</b>شركة تأمين للتجربة، والانضمام إلى البيئة التجريبية التنظيمية، وقائمة المستشفيات المعتمدة</div>
+    <div class="card" data-step="5" style="--d:200ms"><b>مؤشرات النجاح:</b>مدة المقارنة من أسابيع إلى ساعات · عدد العروض لكل طلب · النواقص المكتشفة قبل التعاقد</div>
   </div>
 </section>
 
@@ -391,6 +544,7 @@ body{color:var(--cream);font-family:"IBM Plex Sans Arabic",sans-serif;-webkit-fo
   <div class="kt" data-step="0">الفريق</div>
   <h2 class="ttl" data-step="0" style="top:140px">فريق قارِن</h2>
   <div class="team" data-team></div>
+  <div class="mentors" data-step="2"><b>المرشدون والداعمون:</b>أحمد العطوان — الذكاء الاصطناعي &nbsp;·&nbsp; عبير — التأمين</div>
 </section>
 
 <!-- ===================== 13. الختام ===================== -->
@@ -434,7 +588,7 @@ $('[data-team]').innerHTML = CONFIG.team.map((m,i)=>`<div class="mb a-scale" dat
 
 /* ---------- Typewriter + count-up ---------- */
 $$('.tw').forEach(el=>{const chars=Array.from(el.textContent.trim());el.innerHTML=chars.map(c=>`<span class="ch">${c}</span>`).join('');el._chars=$$('.ch',el);el._caret=Object.assign(document.createElement('i'),{className:'caret'});});
-function fmtCount(el,v){const s=Math.round(v).toLocaleString('en-US');return (el.dataset.pre||'')+s+(el.dataset.suf||'');}
+function fmtCount(el,v){const d=+(el.dataset.dec||0),s=v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});return (el.dataset.pre||'')+s+(el.dataset.suf||'');}
 $$('.count').forEach(el=>{el.textContent=fmtCount(el,0)});
 function play(el,instant){stop(el);
   const delay=instant||RM?0:+(el.dataset.delay||(el.classList.contains('tw')?300:250));
