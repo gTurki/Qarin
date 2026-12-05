@@ -81,6 +81,10 @@ network membership in the demo is invented.
 | `QARIN_CHAT_MODEL` / `ANTHROPIC_API_KEY` | `none` / empty | Optional Claude summaries |
 | `NEXT_PUBLIC_API_URL` (frontend) | `http://localhost:8080/api` | Backend URL |
 
+## Deploy
+
+See [DEPLOY.md](DEPLOY.md) for hosting on Railway (MySQL, backend and frontend as three services).
+
 ## Demo Day script (3 minutes)
 
 1. **Employer** (`client@qarin.sa`): open "طلب جديد" to show how a request is built: two
