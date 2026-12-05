@@ -10,9 +10,9 @@ import { PolicyDashboard } from "@/components/PolicyDashboard";
 import { PageHeader, Shell } from "@/components/Shell";
 import { Alert, Spinner } from "@/components/ui";
 
-/** Clients see their own policy performance; insurers and the regulator see market benefit levels. */
+/** Clients see their own policy performance; insurers and the admin see market benefit levels. */
 export default function InsightsPage() {
-  const { user, ready } = useRequireRole(["CLIENT", "INSURER", "REGULATOR"]);
+  const { user, ready } = useRequireRole(["CLIENT", "INSURER", "ADMIN"]);
   const isClient = user?.role === "CLIENT";
   const isInsurer = user?.role === "INSURER";
   const [m, setM] = useState<MarketInsights | null>(null);

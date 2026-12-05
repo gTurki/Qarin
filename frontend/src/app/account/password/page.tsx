@@ -3,19 +3,21 @@
 import { useState } from "react";
 import { KeyRound } from "lucide-react";
 import { post } from "@/lib/api";
-import { useRequireRole } from "@/lib/auth";
+import { useAuth, useRequireRole } from "@/lib/auth";
 import { PageHeader, Shell } from "@/components/Shell";
 import { Alert, Button, Card, Field, Input } from "@/components/ui";
 
 /** Accounts are provisioned by Qarin; users replace the initial password here. */
 export default function PasswordPage() {
-  const { ready } = useRequireRole(["CLIENT", "INSURER", "REGULATOR"]);
+  const { ready } = useRequireRole(["CLIENT", "INSURER", "ADMIN"]);
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [again, setAgain] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
+  const { user, refresh } = useAuth();
+  const forced = !!user?.mustChangePassword;
 
   const problem = next && next.length < 8 ? "كلمة المرور 8 أحرف على الأقل" : again && again !== next ? "كلمتا المرور غير متطابقتين" : null;
 
@@ -26,6 +28,7 @@ export default function PasswordPage() {
       await post("/auth/password", { currentPassword: current, newPassword: next });
       setDone(true);
       setCurrent(""); setNext(""); setAgain("");
+      await refresh();
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -36,6 +39,7 @@ export default function PasswordPage() {
   return (
     <Shell ready={ready}>
       <PageHeader title="تغيير كلمة المرور" sub="الحساب جهّزه فريق قارن. غيّروا كلمة المرور المؤقتة بكلمة خاصة فيكم." />
+      {forced && <Alert tone="amber">دخلتم بكلمة مرور مؤقتة من إدارة قارن. غيّروها أولًا لفتح بقية المنصة.</Alert>}
       <Card className="max-w-lg">
         <div className="flex flex-col gap-4">
           <div className="flex items-center gap-2 font-bold"><KeyRound size={18} className="text-brand" /> كلمة مرور جديدة</div>

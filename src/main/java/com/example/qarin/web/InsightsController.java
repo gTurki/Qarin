@@ -27,7 +27,7 @@ public class InsightsController {
         return insights.market();
     }
 
-    @GetMapping("/regulator/overview")
+    @GetMapping("/admin/overview")
     public RegulatorOverview regulator() {
         return insights.regulator();
     }

@@ -27,11 +27,15 @@ public class AuthService {
         this.jwt = jwt;
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public AuthResponse login(LoginRequest req) {
         User u = users.findByEmailIgnoreCase(req.email().trim())
                 .filter(x -> encoder.matches(req.password(), x.getPasswordHash()))
                 .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "البريد أو كلمة المرور غير صحيحة"));
+        if (!u.isEnabled()) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "الحساب موقوف. تواصلوا مع إدارة قارن");
+        }
+        u.setLastLoginAt(java.time.Instant.now());
         return new AuthResponse(jwt.issue(u.getId(), u.getEmail(), u.getRole().name()), toDto(u));
     }
 
@@ -46,6 +50,7 @@ public class AuthService {
             throw ApiException.badRequest("اختاروا كلمة مرور مختلفة عن الحالية");
         }
         u.setPasswordHash(encoder.encode(req.newPassword()));
+        u.setMustChangePassword(false);
     }
 
     @Transactional(readOnly = true)
@@ -58,6 +63,7 @@ public class AuthService {
                 u.getCompany() == null ? null : u.getCompany().getId(),
                 u.getCompany() == null ? null : u.getCompany().getName(),
                 u.getInsurer() == null ? null : u.getInsurer().getId(),
-                u.getInsurer() == null ? null : u.getInsurer().getNameAr());
+                u.getInsurer() == null ? null : u.getInsurer().getNameAr(),
+                Boolean.TRUE.equals(u.getMustChangePassword()));
     }
 }

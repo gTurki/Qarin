@@ -1,5 +1,6 @@
 package com.example.qarin.security;
 
+import com.example.qarin.domain.User;
 import com.example.qarin.repo.UserRepository;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -42,7 +43,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
     }
 
     protected CurrentUser load(Long userId) {
-        return users.findById(userId).map(u -> new CurrentUser(
+        return users.findById(userId).filter(User::isEnabled).map(u -> new CurrentUser(
                 u.getId(), u.getEmail(), u.getFullName(), u.getRole(),
                 u.getCompany() == null ? null : u.getCompany().getId(),
                 u.getInsurer() == null ? null : u.getInsurer().getId())).orElse(null);

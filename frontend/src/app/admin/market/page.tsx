@@ -10,18 +10,18 @@ import { MarketPanels } from "@/components/MarketPanels";
 import { PageHeader, Shell } from "@/components/Shell";
 import { Alert, Card, Spinner, Stat } from "@/components/ui";
 
-export default function RegulatorPage() {
-  const { ready } = useRequireRole(["REGULATOR"]);
+export default function MarketPage() {
+  const { ready } = useRequireRole(["ADMIN"]);
   const [o, setO] = useState<RegulatorOverview | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (ready) api<RegulatorOverview>("/regulator/overview").then(setO).catch((e) => setError(e.message));
+    if (ready) api<RegulatorOverview>("/admin/overview").then(setO).catch((e) => setError(e.message));
   }, [ready]);
 
   return (
     <Shell ready={ready}>
-      <PageHeader title="لوحة هيئة التأمين" sub="شفافية السوق ورصد الفجوات قبل التعاقد، لا بعد الشكوى." />
+      <PageHeader title="مؤشرات السوق" sub="شفافية السوق ورصد الفجوات قبل التعاقد، لا بعد الشكوى. تُشارك مع هيئة التأمين." />
       {error && <Alert>{error}</Alert>}
       {!o && !error && <Spinner />}
       {o && (

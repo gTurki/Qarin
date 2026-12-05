@@ -34,10 +34,12 @@ public class DataSeeder implements ApplicationRunner {
     private final UserRepository users;
     private final RfqRepository rfqs;
     private final PasswordEncoder encoder;
+    private final org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     public DataSeeder(@Value("${qarin.seed.enabled:true}") boolean enabled, HospitalRepository hospitals,
                       InsurerRepository insurers, ClientCompanyRepository companies, UserRepository users,
-                      RfqRepository rfqs, PasswordEncoder encoder) {
+                      RfqRepository rfqs, PasswordEncoder encoder, org.springframework.jdbc.core.JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
         this.enabled = enabled;
         this.hospitals = hospitals;
         this.insurers = insurers;
@@ -50,6 +52,7 @@ public class DataSeeder implements ApplicationRunner {
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
+        migrateRoles();
         if (!enabled) {
             return;
         }
@@ -74,7 +77,7 @@ public class DataSeeder implements ApplicationRunner {
         user("dir@qarin.sa", "مكتتب - درع الصحة", Role.INSURER, null, dir);
         user("mathalla@qarin.sa", "مكتتب - مظلة", Role.INSURER, null, mathalla);
         user("rawa@qarin.sa", "مكتتب - رواء", Role.INSURER, null, rawa);
-        user("ia@qarin.sa", "هيئة التأمين - الرقابة", Role.REGULATOR, null, null);
+        user("admin@qarin.sa", "إدارة منصة قارن", Role.ADMIN, null, null);
 
         // ---- Demo Day scenario: two classes, five hospitals, three quotes.
         List<Hospital> five = List.of(h.get("habib-olaya"), h.get("kingdom"), h.get("dallah"), h.get("mouwasat-ryd"), h.get("german-ryd"));
@@ -280,6 +283,16 @@ public class DataSeeder implements ApplicationRunner {
     }
 
     /** Quotes stored before revisions existed: record the member count they were priced on. */
+    /**
+     * Roles changed (broker removed, regulator became the platform admin). The column was created as a
+     * MySQL enum of the old values, so widen it to text and move existing rows to the new role.
+     */
+    private void migrateRoles() {
+        jdbc.execute("ALTER TABLE users MODIFY role VARCHAR(20) NOT NULL");
+        jdbc.update("DELETE FROM users WHERE role = 'BROKER' AND id NOT IN (SELECT created_by_id FROM (SELECT created_by_id FROM rfq WHERE created_by_id IS NOT NULL) x)");
+        jdbc.update("UPDATE users SET role = 'ADMIN', email = 'admin@qarin.sa', full_name = 'إدارة منصة قارن' WHERE role = 'REGULATOR'");
+    }
+
     private void backfillQuoteCensus() {
         for (Rfq r : rfqs.findAll()) {
             int members = com.example.qarin.service.Mappers.members(r);

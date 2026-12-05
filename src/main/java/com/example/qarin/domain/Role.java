@@ -6,6 +6,6 @@ public enum Role {
     CLIENT,
     /** Insurance company. Sees open requests (benefits only) and its own quotes only. */
     INSURER,
-    /** Insurance Authority. Sees aggregated market data. */
-    REGULATOR
+    /** Platform administrator (Qarin team): provisions accounts, oversees requests and the market. */
+    ADMIN
 }

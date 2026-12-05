@@ -17,7 +17,8 @@ public final class AuthDtos {
     }
 
     public record UserDto(Long id, String email, String fullName, Role role,
-                          Long companyId, String companyName, Long insurerId, String insurerName) {
+                          Long companyId, String companyName, Long insurerId, String insurerName,
+                          boolean mustChangePassword) {
     }
 
     public record AuthResponse(String token, UserDto user) {

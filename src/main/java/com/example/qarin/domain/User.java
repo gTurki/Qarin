@@ -35,4 +35,17 @@ public class User {
     /** Set for INSURER users. */
     @ManyToOne(fetch = FetchType.LAZY)
     private Insurer insurer;
+
+    /** Suspended accounts cannot sign in; null means active (rows created before the column existed). */
+    private Boolean active = true;
+
+    /** Set when an admin issues a temporary password; cleared when the user changes it. */
+    private Boolean mustChangePassword = false;
+
+    private java.time.Instant createdAt = java.time.Instant.now();
+    private java.time.Instant lastLoginAt;
+
+    public boolean isEnabled() {
+        return !Boolean.FALSE.equals(active);
+    }
 }

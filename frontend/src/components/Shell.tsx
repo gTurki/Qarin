@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
-import { BarChart3, Building2, FileText, KeyRound, Landmark, LogOut } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, type ReactNode } from "react";
+import { BarChart3, Building2, FileText, KeyRound, LayoutDashboard, LogOut, Users } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { roleLabels } from "@/lib/format";
 import { Logo } from "./Logo";
@@ -19,18 +19,26 @@ const links = {
     { href: "/insurer/quotes", label: "متابعة عروضي", icon: FileText },
     { href: "/insights", label: "أداء العملاء", icon: BarChart3 },
   ],
-  REGULATOR: [
-    { href: "/regulator", label: "لوحة الهيئة", icon: Landmark },
-    { href: "/insights", label: "مؤشرات السوق", icon: BarChart3 },
+  ADMIN: [
+    { href: "/admin", label: "نظرة عامة", icon: LayoutDashboard },
+    { href: "/admin/accounts", label: "الحسابات والجهات", icon: Users },
+    { href: "/admin/requests", label: "كل الطلبات", icon: FileText },
+    { href: "/admin/market", label: "مؤشرات السوق", icon: BarChart3 },
   ],
 } as const;
 
-const portal = { CLIENT: "بوابة الشركات", INSURER: "بوابة شركات التأمين", REGULATOR: "هيئة التأمين" } as const;
+const portal = { CLIENT: "بوابة الشركات", INSURER: "بوابة شركات التأمين", ADMIN: "إدارة المنصة" } as const;
 
 export function Shell({ children, ready = true, badge }: { children: ReactNode; ready?: boolean; badge?: ReactNode }) {
   const { user, logout } = useAuth();
   const pathname = usePathname();
+  const router = useRouter();
   const nav = user ? links[user.role] : [];
+  // Accounts start with a temporary password from the admin: replace it before anything else.
+  const mustChange = !!user?.mustChangePassword && pathname !== "/account/password";
+  useEffect(() => {
+    if (mustChange) router.replace("/account/password");
+  }, [mustChange, router]);
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -40,7 +48,7 @@ export function Shell({ children, ready = true, badge }: { children: ReactNode; 
             <Logo sub={user ? portal[user.role] : undefined} />
             <nav className="flex flex-wrap items-center gap-1">
               {nav.map(({ href, label, icon: Icon }) => {
-                const active = pathname === href || (href !== "/client" && href !== "/insurer" && pathname.startsWith(href));
+                const active = pathname === href || (href !== "/client" && href !== "/insurer" && href !== "/admin" && pathname.startsWith(href));
                 return (
                   <Link
                     key={href}
@@ -64,10 +72,10 @@ export function Shell({ children, ready = true, badge }: { children: ReactNode; 
                 const inner = (
                   <>
                     <span className="grid h-9 w-9 place-items-center rounded-full bg-mint text-sm font-bold text-brand-dark">
-                      {(user.companyName ?? user.insurerName ?? "ه").trim().charAt(0)}
+                      {(user.companyName ?? user.insurerName ?? "ق").trim().charAt(0)}
                     </span>
                     <span className="text-sm leading-tight">
-                      <span className="block font-semibold text-ink">{user.companyName ?? user.insurerName ?? "هيئة التأمين"}</span>
+                      <span className="block font-semibold text-ink">{user.companyName ?? user.insurerName ?? "منصة قارن"}</span>
                       <span className="block text-[13px] text-muted">{user.fullName} · {roleLabels[user.role]}</span>
                     </span>
                   </>
@@ -87,7 +95,7 @@ export function Shell({ children, ready = true, badge }: { children: ReactNode; 
           )}
         </div>
       </header>
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-6 pb-12 pt-8">{ready ? children : <Spinner />}</main>
+      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-6 pb-12 pt-8">{ready && !mustChange ? children : <Spinner />}</main>
       <footer className="no-print border-t border-line bg-white py-4 text-center text-xs text-muted">
         قارن · برمجان هيئة التأمين 2026 · شركات التأمين والعملاء في هذا العرض بيانات تجريبية
       </footer>

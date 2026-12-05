@@ -11,7 +11,7 @@ Insurance Authority Barmajan 2026 (برمجان هيئة التأمين, AI & Da
 |---|---|
 | Employer (`CLIENT`) | Company profile once (CR number, founding date). A four-step request: claims-experience PDF (30 months, or since founding for companies under 2.5 years), census from Excel (read-only, classes reorderable), benefits per class within regulatory floors, review. Track the request from the home page. Compare all quotes per class or for all classes, pick per class, ask an insurer to negotiate. Policy performance dashboard. |
 | Insurer (`INSURER`) | Open requests (benefits, hospitals, census). Price per member category, per class. Never sees another insurer's price. Smart price suggestion and PDF extraction hooks. |
-| Regulator (`REGULATOR`) | Market benefit levels, aggregated price per member, compliance per insurer, gaps caught before contract. |
+| Platform admin (`ADMIN`) | Creates client and insurer accounts (with a new or existing company or insurer) and hands over a one-time temporary password; suspends, reactivates and resets accounts; sees every request with client names and can close a duplicate or misused one; sees client companies and insurers with their activity; market indicators (benefit levels, aggregated price per member, compliance per insurer, gaps caught before contract) to share with the Insurance Authority. |
 
 Core rule: quotes are compared hospital by hospital, never by network name. "NW5" at one
 insurer and "Net 1" at another are both mapped to the same named hospitals.
@@ -66,7 +66,7 @@ Password for every account: `Qarin@2026`. The login page has one-click buttons.
 | `client@qarin.sa` | Employer, شركة مسار للمقاولات |
 | `nakheel@qarin.sa`, `dir@qarin.sa`, `mathalla@qarin.sa` | Insurers that already quoted |
 | `rawa@qarin.sa` | Insurer that has not quoted yet (use it live) |
-| `ia@qarin.sa` | Insurance Authority |
+| `admin@qarin.sa` | Platform admin |
 
 All insurers and companies are fictional. Hospital names are public provider names; their
 network membership in the demo is invented.
@@ -91,7 +91,7 @@ network membership in the demo is invented.
 3. **Employer** again: open the request. The cheapest total (النخيل) is missing Dr. Sulaiman
    Al Habib Hospital and is flagged in red. مظلة looks cheap but does not insure 6 seniors
    and cuts dental. The platform recommends درع الصحة. Press "حلّل العروض" for the summary.
-4. **Regulator** (`ia@qarin.sa`): gaps caught before contract, compliance per insurer.
+4. **Admin** (`admin@qarin.sa`): create an insurer account and hand over the temporary password, see every request, then market indicators: gaps caught before contract, compliance per insurer.
 
 ## API overview
 
@@ -116,7 +116,11 @@ network membership in the demo is invented.
 | GET | `/api/insurer/rfqs/{id}/price-suggestion` | insurer |
 | POST | `/api/insurer/extract` (multipart PDF) | insurer |
 | GET | `/api/insights/market` | any signed-in user (no prices) |
-| GET | `/api/regulator/overview` | regulator |
+| GET | `/api/admin/overview`, `/api/admin/stats` | admin |
+| GET/POST | `/api/admin/users` | admin |
+| POST | `/api/admin/users/{id}/reset-password`, `/api/admin/users/{id}/active` | admin |
+| GET | `/api/admin/companies`, `/api/admin/insurers`, `/api/admin/rfqs` | admin |
+| POST | `/api/admin/rfqs/{id}/close` | admin |
 
 ## Request rules
 
@@ -133,7 +137,7 @@ network membership in the demo is invented.
 - Pricing is optional. An insurer reviews the requested benefits per class, then presses "سعّر الطلب" to unlock the census, last year's table of benefits and the claims history; the client then sees that insurer as pricing.
 - An offer is the insurer's PDF plus a total it types itself. Classes, networks and benefits are read from the PDF (offline, the offer is recorded against the requested benefits and the total is spread per member).
 - Priced requests leave the available list and move to the offers dashboard: pricing, waiting for the client, won, partly won, not selected.
-- There is no self sign-up. Qarin provisions accounts; users change the password from the key icon in the header.
+- There is no self sign-up. The admin provisions accounts with a temporary password that is shown once; the user must replace it at first sign-in before the rest of the platform opens. Suspended accounts cannot sign in, and their existing sessions stop working.
 
 ## Prototype limits
 

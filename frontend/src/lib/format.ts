@@ -23,11 +23,11 @@ export const statusLabels: Record<RfqStatus, string> = {
 export const roleLabels: Record<Role, string> = {
   CLIENT: "صاحب عمل",
   INSURER: "شركة تأمين",
-  REGULATOR: "هيئة التأمين",
+  ADMIN: "إدارة المنصة",
 };
 
 export const homeFor = (role: Role) =>
-  role === "INSURER" ? "/insurer" : role === "REGULATOR" ? "/regulator" : "/client";
+  role === "INSURER" ? "/insurer" : role === "ADMIN" ? "/admin" : "/client";
 
 export const date = (iso: string | null | undefined) =>
   iso ? new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", { dateStyle: "medium" }).format(new Date(iso)) : "—";

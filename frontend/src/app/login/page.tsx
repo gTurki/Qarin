@@ -15,7 +15,7 @@ const demo = [
   { email: "dir@qarin.sa", label: "شركة تأمين", sub: "درع الصحة للتأمين", icon: ShieldCheck },
   { email: "mathalla@qarin.sa", label: "شركة تأمين", sub: "مظلة للتأمين التعاوني", icon: ShieldCheck },
   { email: "rawa@qarin.sa", label: "شركة تأمين", sub: "رواء للتأمين (لم تسعّر بعد)", icon: ShieldCheck },
-  { email: "ia@qarin.sa", label: "هيئة التأمين", sub: "لوحة الرقابة", icon: Landmark },
+  { email: "admin@qarin.sa", label: "إدارة المنصة", sub: "الحسابات والطلبات ومؤشرات السوق", icon: Landmark },
 ];
 
 export default function LoginPage() {

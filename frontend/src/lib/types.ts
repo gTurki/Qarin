@@ -1,4 +1,4 @@
-export type Role = "CLIENT" | "INSURER" | "REGULATOR";
+export type Role = "CLIENT" | "INSURER" | "ADMIN";
 export type RoomType = "WARD" | "SHARED" | "SEMI_PRIVATE" | "PRIVATE" | "SUITE";
 export type RfqStatus = "DRAFT" | "OPEN" | "CLOSED" | "AWARDED";
 
@@ -11,6 +11,7 @@ export interface User {
   companyName: string | null;
   insurerId: number | null;
   insurerName: string | null;
+  mustChangePassword: boolean;
 }
 
 export interface Hospital {
@@ -313,3 +314,73 @@ export interface RealOverview { sourceAr: string; requests: RealRequest[] }
 export interface CensusClass { name: string; employees: number; spouses: number; children: number; seniors: number; total: number }
 export interface CensusIssue { key: string; severity: "WARN" | "INFO"; titleAr: string; detailAr: string; count: number; rows: number[] }
 export interface CensusResult { fileName: string; total: number; classes: CensusClass[]; issues: CensusIssue[]; skippedRows: number }
+
+export interface AdminUser {
+  id: number;
+  email: string;
+  fullName: string;
+  role: Role;
+  companyId: number | null;
+  companyName: string | null;
+  insurerId: number | null;
+  insurerName: string | null;
+  active: boolean;
+  mustChangePassword: boolean;
+  createdAt: string | null;
+  lastLoginAt: string | null;
+}
+
+export interface IssuedPassword {
+  user: AdminUser;
+  temporaryPassword: string;
+}
+
+export interface AdminCompany {
+  id: number;
+  name: string;
+  crNumber: string | null;
+  sector: string | null;
+  city: string | null;
+  foundedOn: string | null;
+  users: number;
+  requests: number;
+  openRequests: number;
+}
+
+export interface AdminInsurer {
+  id: number;
+  nameAr: string;
+  nameEn: string;
+  color: string | null;
+  users: number;
+  quotes: number;
+  won: number;
+  pricingNow: number;
+}
+
+export interface AdminRfq {
+  id: number;
+  reference: string;
+  title: string;
+  companyId: number;
+  companyName: string;
+  status: RfqStatus;
+  members: number;
+  classes: number;
+  quotes: number;
+  pricing: number;
+  policyStart: string | null;
+  deadline: string | null;
+  createdAt: string | null;
+  awardedTo: string | null;
+}
+
+export interface AdminStats {
+  clients: number;
+  insurers: number;
+  users: number;
+  suspended: number;
+  openRequests: number;
+  quotes: number;
+  pendingPasswordChange: number;
+}
