@@ -43,7 +43,28 @@ public final class Mappers {
                 r.getClasses().stream().map(Mappers::rfqClass).toList(), members,
                 includeQuoteCount ? (int) r.getQuotes().stream().filter(q -> q.getStatus() != QuoteStatus.WITHDRAWN).count() : 0,
                 r.getAwardedQuote() == null ? null : r.getAwardedQuote().getId(), myQuoteSubmitted,
-                pricingNow(r), null);
+                pricingNow(r), null, null, null);
+    }
+
+    /** Insurers commit to price within this many days (or by the request deadline, if sooner). */
+    public static final int PRICING_DAYS = 7;
+
+    private static final java.util.regex.Pattern CONTACT = java.util.regex.Pattern.compile(
+            "[\\w.+-]+@[\\w-]+\\.[\\w.]+|https?://\\S+|www\\.\\S+|(?:\\+?966|0)?\\s*5\\d(?:[\\s-]?\\d){7}|\\b\\d{9,}\\b");
+
+    /** Free-text notes reach insurers with contact details masked, so all contact stays on the platform. */
+    public static String redactContacts(String text) {
+        return text == null ? null : CONTACT.matcher(text).replaceAll("██████");
+    }
+
+    /** True when the client picked this insurer's offer for the whole request or for at least one class. */
+    public static boolean chosen(Rfq r, Long insurerId) {
+        return (r.getAwardedQuote() != null && r.getAwardedQuote().getInsurer().getId().equals(insurerId))
+                || r.getClasses().stream().anyMatch(c -> c.getPickedQuote() != null && c.getPickedQuote().getInsurer().getId().equals(insurerId));
+    }
+
+    public static RfqDto rfqForInsurer(Rfq r, Long insurerId) {
+        return rfqForInsurer(r, insurerId, null);
     }
 
     /** Insurers that started pricing and have not sent an offer yet. */
@@ -64,7 +85,7 @@ public final class Mappers {
      * The insurer's view of a request: no client name, and the census and claims history only after the
      * insurer chose to price it.
      */
-    public static RfqDto rfqForInsurer(Rfq r, Long insurerId) {
+    public static RfqDto rfqForInsurer(Rfq r, Long insurerId, com.example.qarin.dto.RfqDtos.ClientReveal reveal) {
         boolean quoted = r.getQuotes().stream().anyMatch(q -> q.getInsurer().getId().equals(insurerId) && q.getStatus() != QuoteStatus.WITHDRAWN);
         boolean started = quoted || r.getPricingIntents().stream().anyMatch(p -> p.getInsurer().getId().equals(insurerId));
         ClientCompany c = r.getCompany();
@@ -74,11 +95,20 @@ public final class Mappers {
                 : new RfqClassDto(x.getId(), x.getName(), x.getBenefits(), hospitals(x.getHospitals()),
                         0, 0, 0, 0, x.totalMembers(), null)).toList();
         return new RfqDto(r.getId(), r.getReference(), r.getTitle(), r.getStatus(), r.getRevision(),
-                anonymousClient(r), c.getSector(), c.getCity(),
-                r.getPolicyStart(), r.getDeadline(), null,
+                reveal != null ? reveal.name() : anonymousClient(r), c.getSector(), c.getCity(),
+                r.getPolicyStart(), r.getDeadline(), redactContacts(r.getNotes()),
                 started ? r.getClaimsFileName() : null, started ? r.getClaimsFrom() : null, started ? r.getClaimsTo() : null,
                 started ? r.getCensusReview() : null,
-                r.getCreatedAt(), r.getPublishedAt(), classes, members(r), 0, null, quoted, 0, started);
+                r.getCreatedAt(), r.getPublishedAt(), classes, members(r), 0, null, quoted, 0, started,
+                pricingDue(r, insurerId), reveal);
+    }
+
+    private static java.time.LocalDate pricingDue(Rfq r, Long insurerId) {
+        return r.getPricingIntents().stream().filter(p -> p.getInsurer().getId().equals(insurerId)).findFirst()
+                .map(p -> {
+                    java.time.LocalDate due = p.getStartedAt().atZone(java.time.ZoneId.of("Asia/Riyadh")).toLocalDate().plusDays(PRICING_DAYS);
+                    return r.getDeadline() != null && r.getDeadline().isBefore(due) ? r.getDeadline() : due;
+                }).orElse(null);
     }
 
     public static QuoteDto quote(Quote q) {

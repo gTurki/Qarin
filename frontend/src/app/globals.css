@@ -1,48 +1,54 @@
 @import "tailwindcss";
 
-/* Palette and type from the team design (قارن — صفحة إدخال طلب الشركة). */
+/* Palette and type from the team design (واجهات شركة التأمين). */
 @theme {
   --font-sans: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif;
-  --color-ink: #141a21;
-  --color-ink-soft: #3d4650;
-  --color-muted: #56606b;
-  --color-canvas: #f4f6f8;
-  --color-line: #e2e6ea;
-  --color-line-strong: #c9d0d7;
-  --color-divider: #eef1f3;
-  --color-brand: #0f766e;
-  --color-brand-dark: #0b5a54;
-  --color-mint: #e6f4f1;
-  --color-mint-soft: #f2faf8;
-  --color-mint-line: #9fd3ca;
+  --color-ink: #1b2a2f;
+  --color-ink-soft: #34464b;
+  --color-muted: #5b6b70;
+  --color-canvas: #f4f3ef;
+  --color-line: #e1dfd8;
+  --color-line-strong: #cfccc2;
+  --color-divider: #eeece6;
+  --color-brand: #0b6b6b;
+  --color-brand-dark: #085656;
+  --color-mint: #e3f1f0;
+  --color-mint-soft: #f2f8f8;
+  --color-mint-line: #cfe3e2;
   --color-amber: #b45309;
   --color-note: #fffbf2;
   --color-note-line: #f0d49a;
   --color-note-text: #5c3d00;
   --color-note-strong: #8a5a00;
   --color-ai: #1d4ed8;
-  --color-danger: #b91c1c;
+  --color-danger: #9b2c20;
   /* status pills: meets / better / worse / needs confirmation */
-  --color-ok-bg: #ecfdf3;
-  --color-ok: #14532d;
-  --color-up-bg: #eef2ff;
-  --color-up: #1e3a8a;
-  --color-down-bg: #fef2f2;
-  --color-down: #7f1d1d;
-  --color-ask-bg: #fff7e8;
-  --color-ask: #8a5a00;
+  --color-ok-bg: #ddf3e4;
+  --color-ok: #1b6b3a;
+  --color-up-bg: #e2ecfb;
+  --color-up: #1f4e99;
+  --color-down-bg: #fbe3e0;
+  --color-down: #9b2c20;
+  --color-ask-bg: #fff1d6;
+  --color-ask: #7a4b00;
+  --color-paper: #faf9f6;
+  --color-gray-bg: #ecece8;
+  --color-gray: #4a5559;
 }
 
-body {
-  background: var(--color-canvas);
-  color: var(--color-ink);
-}
+/* In the base layer so utility classes (text-white on the active sidebar link, etc.) win. */
+@layer base {
+  body {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+  }
 
-a {
-  color: var(--color-brand);
-}
-a:hover {
-  color: var(--color-brand-dark);
+  a {
+    color: var(--color-brand);
+  }
+  a:hover {
+    color: var(--color-brand-dark);
+  }
 }
 
 @media print {

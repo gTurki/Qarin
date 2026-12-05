@@ -44,7 +44,7 @@ export function Button({
 
 export function Badge({ children, tone = "slate" }: { children: ReactNode; tone?: "slate" | "green" | "red" | "amber" | "blue" | "teal" | "ai" }) {
   const tones = {
-    slate: "bg-canvas text-muted",
+    slate: "bg-gray-bg text-gray",
     green: "bg-ok-bg text-ok",
     red: "bg-down-bg text-down",
     amber: "bg-ask-bg text-ask",
@@ -52,7 +52,7 @@ export function Badge({ children, tone = "slate" }: { children: ReactNode; tone?
     teal: "bg-mint text-brand-dark",
     ai: "bg-ai text-white rounded-md",
   };
-  return <span className={cx("inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold", tones[tone])}>{children}</span>;
+  return <span className={cx("inline-flex items-center gap-1 whitespace-nowrap rounded-full px-[11px] py-[3px] text-[13px] font-semibold", tones[tone])}>{children}</span>;
 }
 
 /** The blue "AI" tag from the design. */

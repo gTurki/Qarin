@@ -2,8 +2,8 @@ import Link from "next/link";
 
 /** Qarin mark: two offer cards side by side, the chosen one in front with a check. */
 export function LogoMark({ size = 40, light = false }: { size?: number; light?: boolean }) {
-  const bg = light ? "#FFFFFF" : "#0F766E";
-  const fg = light ? "#0F766E" : "#FFFFFF";
+  const bg = light ? "#FFFFFF" : "#0B6B6B";
+  const fg = light ? "#0B6B6B" : "#FFFFFF";
   return (
     <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true">
       <rect width="40" height="40" rx="11" fill={bg} />

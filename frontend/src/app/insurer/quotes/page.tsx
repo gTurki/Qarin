@@ -2,110 +2,151 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { Award, Clock, Hourglass, PenLine, XCircle } from "lucide-react";
 import { api } from "@/lib/api";
 import { useRequireRole } from "@/lib/auth";
 import { date, money } from "@/lib/format";
+import { STAGES, chip, dayText, daysUntil, pricingStage, quoteStage, type Stage, useNow } from "@/lib/insurer";
 import type { Quote, Rfq } from "@/lib/types";
 import { PageHeader, Shell } from "@/components/Shell";
-import { Alert, Badge, Card, Empty, Spinner, cx } from "@/components/ui";
+import { Alert, Button, Spinner, cx } from "@/components/ui";
 
-type Stage = "pricing" | "waiting" | "won" | "partial" | "lost" | "withdrawn";
+type Row = { key: string; stage: Stage; rfqId: number; ref: string; sub: string; members: number; classes: number | null; total: number | null; time: string; q: Quote | null };
 
-const STAGES: Record<Stage, { label: string; tone: string; icon: ReactNode; note: string }> = {
-  pricing: { label: "قيد التسعير", tone: "bg-up-bg text-up", icon: <PenLine size={18} />, note: "بدأتم التسعير وما أرسلتم العرض بعد" },
-  waiting: { label: "بانتظار قرار العميل", tone: "bg-ask-bg text-ask", icon: <Hourglass size={18} />, note: "العرض وصل للعميل ويقارنه مع العروض الأخرى" },
-  won: { label: "تمت الترسية لصالحكم", tone: "bg-ok-bg text-ok", icon: <Award size={18} />, note: "اختار العميل عرضكم لكل الفئات" },
-  partial: { label: "تم اختيار عرضكم جزئيًا", tone: "bg-ok-bg text-ok", icon: <Award size={18} />, note: "اختار العميل عرضكم لبعض الفئات" },
-  lost: { label: "لم يقع الاختيار على عرضكم", tone: "bg-down-bg text-down", icon: <XCircle size={18} />, note: "نشكركم على المشاركة. اختار العميل عرضًا آخر" },
-  withdrawn: { label: "مسحوب", tone: "bg-canvas text-muted", icon: <Clock size={18} />, note: "سحبتم العرض" },
-};
+const TABS: { id: string; label: string; match: (s: Stage) => boolean }[] = [
+  { id: "all", label: "الكل", match: () => true },
+  { id: "pricing", label: "قيد التسعير", match: (s) => s === "pricing" },
+  { id: "submitted", label: "بانتظار قرار العميل", match: (s) => s === "submitted" },
+  { id: "won", label: "تم الاختيار", match: (s) => s === "won" || s === "partial" },
+  { id: "lost", label: "لم يتم الاختيار", match: (s) => s === "lost" },
+  { id: "att", label: "تحتاج متابعة", match: (s) => s === "revision" || s === "expired" },
+];
 
-function stageOf(q: Quote): Stage {
-  if (q.status === "WITHDRAWN") return "withdrawn";
-  if (q.status === "ACCEPTED" || (q.pickedClasses > 0 && q.pickedClasses === q.totalClasses)) return "won";
-  if (q.pickedClasses > 0) return "partial";
-  if (q.status === "REJECTED" || q.rfqStatus === "AWARDED") return "lost";
-  return "waiting";
-}
-
-/** Insurer dashboard: every request it engaged with, by stage. */
-export default function MyQuotes() {
+/** Every request this insurer committed to, and where it stands. */
+export default function Tracking() {
   const { ready } = useRequireRole(["INSURER"]);
   const [quotes, setQuotes] = useState<Quote[] | null>(null);
   const [pricing, setPricing] = useState<Rfq[]>([]);
-  const [filter, setFilter] = useState<Stage | "all">("all");
+  const [openCount, setOpenCount] = useState(0);
+  const [tab, setTab] = useState("all");
+  const now = useNow();
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!ready) return;
     api<Quote[]>("/insurer/quotes").then(setQuotes).catch((e) => setError(e.message));
     api<Rfq[]>("/insurer/pricing").then(setPricing).catch(() => {});
+    api<Rfq[]>("/insurer/rfqs").then((rs) => setOpenCount(rs.filter((r) => !r.pricingStarted).length)).catch(() => {});
   }, [ready]);
 
-  if (!quotes) return <Shell ready={ready}>{error ? <Alert>{error}</Alert> : <Spinner />}</Shell>;
+  const counts = { "/insurer": openCount, "/insurer/quotes": pricing.length };
+  if (!quotes) return <Shell ready={ready} counts={counts}>{error ? <Alert>{error}</Alert> : <Spinner />}</Shell>;
 
-  const rows = [
-    ...pricing.map((r) => ({ key: `p${r.id}`, stage: "pricing" as Stage, rfqId: r.id, ref: r.reference, client: r.companyName, members: r.totalMembers, when: r.deadline, q: null as Quote | null })),
-    ...quotes.map((q) => ({ key: `q${q.id}`, stage: stageOf(q), rfqId: q.rfqId, ref: q.rfqReference, client: q.companyName, members: q.currentMembers, when: q.submittedAt, q })),
+  const rows: Row[] = [
+    ...pricing.map((r) => {
+      const stage = pricingStage(r, now);
+      return { key: `p${r.id}`, stage, rfqId: r.id, ref: r.reference, sub: [r.sector, r.city].filter(Boolean).join(" · "), members: r.totalMembers,
+        classes: r.classes.length, total: null, time: stage === "expired" ? "انتهت المهلة" : `متبقي ${dayText(daysUntil(r.pricingDueOn, now))}`, q: null };
+    }),
+    ...quotes.filter((q) => q.status !== "WITHDRAWN").map((q) => {
+      const stage = quoteStage(q);
+      const time = stage === "revision" ? (q.negotiationRequested ? "طلب العميل مفاوضة" : `العميل حدّث طلبه لنسخة ${q.currentRevision}`)
+        : stage === "submitted" ? `أُرسل ${date(q.submittedAt)}`
+        : stage === "partial" ? `اختار العميل عرضكم لـ ${q.pickedClasses} من ${q.totalClasses} فئات`
+        : stage === "won" ? "اختار العميل عرضكم" : "اختار العميل عرضًا آخر";
+      return { key: `q${q.id}`, stage, rfqId: q.rfqId, ref: q.rfqReference, sub: q.companyName, members: q.currentMembers, classes: q.totalClasses,
+        total: q.totalPremium, time, q };
+    }),
   ];
-  const count = (s: Stage) => rows.filter((r) => r.stage === s).length;
-  const decided = count("won") + count("partial") + count("lost");
-  const winRate = decided ? Math.round(((count("won") + count("partial")) / decided) * 100) : null;
-  const shown = filter === "all" ? rows : rows.filter((r) => r.stage === filter);
+  const count = (m: (s: Stage) => boolean) => rows.filter((r) => m(r.stage)).length;
+  const current = TABS.find((t) => t.id === tab) ?? TABS[0];
+  const shown = rows.filter((r) => current.match(r.stage));
+  const won = count((s) => s === "won" || s === "partial");
+  const decided = won + count((s) => s === "lost");
+  const sent = rows.filter((r) => r.q).length;
+
+  const stats: { tab: string; label: string; tone: keyof typeof chip; n: number }[] = [
+    { tab: "pricing", label: "قيد التسعير", tone: "amber", n: count((s) => s === "pricing") },
+    { tab: "submitted", label: "بانتظار قرار العميل", tone: "blue", n: count((s) => s === "submitted") },
+    { tab: "won", label: "تم الاختيار", tone: "green", n: won },
+    { tab: "lost", label: "لم يتم الاختيار", tone: "gray", n: count((s) => s === "lost") },
+    { tab: "att", label: "تحتاج متابعة", tone: "red", n: count((s) => s === "revision" || s === "expired") },
+  ];
 
   return (
-    <Shell ready={ready}>
-      <PageHeader title="متابعة عروضي" sub="كل طلب تعاملتم معه: وين وصل، ووش قرار العميل." />
+    <Shell ready={ready} counts={counts}>
+      <PageHeader title="تتبع الطلبات" sub="كل طلب التزمتم بتسعيره وحالته الحالية." />
       {error && <Alert>{error}</Alert>}
 
-      <section className="grid gap-3 sm:grid-cols-5">
-        {(["pricing", "waiting", "won", "partial", "lost"] as Stage[]).map((s) => (
-          <button key={s} onClick={() => setFilter(filter === s ? "all" : s)}
-            className={cx("rounded-[14px] border bg-white p-4 text-right transition", filter === s ? "border-brand ring-2 ring-brand/15" : "border-line hover:border-line-strong")}>
-            <div className={cx("mb-2 inline-grid h-8 w-8 place-items-center rounded-lg", STAGES[s].tone)}>{STAGES[s].icon}</div>
-            <div className="text-2xl font-bold">{count(s)}</div>
-            <div className="text-[13px] text-muted">{STAGES[s].label}</div>
+      <div className="grid gap-3.5 [grid-template-columns:repeat(auto-fit,minmax(170px,1fr))]">
+        {stats.map((c) => (
+          <button key={c.tab} onClick={() => setTab(c.tab)}
+            className={cx("flex flex-col gap-1.5 rounded-[14px] border bg-white px-[18px] py-4 text-right transition hover:border-brand", tab === c.tab ? "border-brand" : "border-line")}>
+            <span className={cx("self-start rounded-full px-[11px] py-[3px] text-[13px] font-semibold", chip[c.tone])}>{c.label}</span>
+            <span className="text-[32px] font-bold leading-tight">{c.n}</span>
           </button>
         ))}
-      </section>
-      {winRate != null && (
-        <div className="rounded-xl border border-line bg-white px-5 py-3 text-[15px]">
-          نسبة الفوز في الطلبات المحسومة: <b className="text-brand">{winRate}%</b> <span className="text-muted">({count("won") + count("partial")} من {decided})</span>
-        </div>
-      )}
+      </div>
 
-      {shown.length === 0 && <Empty title="ما فيه طلبات في هذي الحالة" />}
-      <div className="flex flex-col gap-3">
-        {shown.map((r) => {
-          const st = STAGES[r.stage];
-          return (
-            <Link key={r.key} href={`/insurer/rfqs/${r.rfqId}`} style={{ color: "inherit" }}>
-              <Card className="flex flex-wrap items-center justify-between gap-4 transition hover:shadow-md">
-                <div className="flex items-center gap-3">
-                  <span className={cx("grid h-10 w-10 place-items-center rounded-lg", st.tone)}>{st.icon}</span>
-                  <div>
-                    <div className="font-bold">{r.client} <span className="text-[13px] font-normal text-muted" dir="ltr">{r.ref}</span></div>
-                    <div className="text-sm text-muted">
-                      {r.members} عضو · {r.q ? `أُرسل ${date(r.when)}` : `آخر موعد ${date(r.when)}`}
-                      {r.q?.offerFileName && <> · <span dir="ltr">{r.q.offerFileName}</span></>}
-                    </div>
-                    <div className="text-[13px] text-ink-soft">
-                      {r.stage === "partial" && r.q ? `اختار العميل عرضكم لـ ${r.q.pickedClasses} من ${r.q.totalClasses} فئات` : st.note}
-                    </div>
-                  </div>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  {r.q && <span className="font-semibold">{money(Math.round(r.q.totalPremium))} ريال</span>}
-                  <span className={cx("rounded-full px-3 py-1 text-sm font-semibold", st.tone)}>{st.label}</span>
-                  {r.q?.negotiationRequested && <Badge tone="blue">طلب مفاوضة</Badge>}
-                  {r.q?.stale && <Badge tone="amber">الطلب تحدّث</Badge>}
-                </div>
-              </Card>
-            </Link>
-          );
-        })}
+      <div className="flex flex-wrap gap-2">
+        {TABS.map((t) => (
+          <button key={t.id} onClick={() => setTab(t.id)}
+            className={cx("min-h-11 rounded-full border px-[15px] py-2 text-sm", tab === t.id ? "border-ink bg-ink text-white" : "border-[#D5D2C8] bg-white text-ink-soft hover:border-brand")}>
+            {t.label} ({count(t.match)})
+          </button>
+        ))}
+      </div>
+
+      <section className="overflow-hidden rounded-[14px] border border-line bg-white">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[820px] border-collapse">
+            <thead>
+              <tr><Th>الطلب</Th><Th center>المؤمّن عليهم</Th><Th center>الفئات</Th><Th>إجمالي عرضي (ر.س)</Th><Th>المهلة / آخر تحديث</Th><Th>الحالة</Th><Th>{""}</Th></tr>
+            </thead>
+            <tbody>
+              {shown.map((r) => {
+                const st = STAGES[r.stage];
+                const act = r.stage === "pricing" ? "رفع العرض" : r.stage === "revision" ? "تحديث العرض" : "استعراض";
+                return (
+                  <tr key={r.key} className="hover:bg-paper">
+                    <Td><div className="font-bold" dir="ltr" style={{ textAlign: "right" }}>{r.ref}</div><div className="text-[13px] text-muted">{r.sub}</div></Td>
+                    <Td center>{r.members}</Td>
+                    <Td center>{r.classes ?? "—"}</Td>
+                    <Td>{r.total ? money(Math.round(r.total)) : "—"}</Td>
+                    <Td>{r.time}</Td>
+                    <Td><span className={cx("whitespace-nowrap rounded-full px-[11px] py-[3px] text-[13px] font-semibold", chip[st.tone])}>{st.label}</span></Td>
+                    <Td left><Link href={`/insurer/rfqs/${r.rfqId}`}><Button variant={r.stage === "pricing" || r.stage === "revision" ? "primary" : "outline"}>{act}</Button></Link></Td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        {shown.length === 0 && <div className="p-7 text-center text-muted">لا توجد طلبات في هذه الحالة.</div>}
+      </section>
+
+      <div className="grid gap-3.5 [grid-template-columns:repeat(auto-fit,minmax(200px,1fr))]">
+        <Kpi label="طلبات متاحة الآن" value={openCount} />
+        <Kpi label="طلبات التزمتم بها" value={rows.length} />
+        <Kpi label="نسبة رفع العرض بعد الالتزام" value={`${rows.length ? Math.round((sent / rows.length) * 100) : 0}%`} />
+        <Kpi label="نسبة الفوز بين الطلبات المحسومة" value={`${decided ? Math.round((won / decided) * 100) : 0}%`} />
       </div>
     </Shell>
+  );
+}
+
+function Th({ children, center }: { children: ReactNode; center?: boolean }) {
+  return <th className={cx("whitespace-nowrap border-b border-line bg-[#F7F6F2] px-3.5 py-3 text-[13px] font-semibold text-muted", center ? "text-center" : "text-right")}>{children}</th>;
+}
+
+function Td({ children, center, left }: { children: ReactNode; center?: boolean; left?: boolean }) {
+  return <td className={cx("border-b border-[#EEECE6] px-3.5 py-3 text-sm", center && "text-center", left && "text-left")}>{children}</td>;
+}
+
+function Kpi({ label, value }: { label: string; value: ReactNode }) {
+  return (
+    <div className="rounded-[14px] border border-line bg-white p-4">
+      <div className="text-[13px] text-muted">{label}</div>
+      <div className="text-[26px] font-bold">{value}</div>
+    </div>
   );
 }

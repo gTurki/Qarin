@@ -1,21 +1,21 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { AlertTriangle, FileCheck2, FileUp, History, Lock, Send, ShieldCheck } from "lucide-react";
+import { ArrowRight, FileCheck2, FileUp, Lock } from "lucide-react";
 import { api, ApiError, post, upload } from "@/lib/api";
 import { useRequireRole } from "@/lib/auth";
 import { date, lastYearToB, money, roomLabels } from "@/lib/format";
+import { STAGES, chip, dayText, daysUntil, pricingStage, quoteStage, sizeOf, useInsurerCounts, type Stage, useNow } from "@/lib/insurer";
 import type { Benefits, ClaimsSummary, Quote, Rfq, RfqClass } from "@/lib/types";
-import { PageHeader, Shell } from "@/components/Shell";
-import { StatusBadge } from "@/components/StatusBadge";
-import { AiTag, Alert, Badge, Button, Card, Field, Input, SectionTitle, Spinner, cx } from "@/components/ui";
+import { Shell } from "@/components/Shell";
+import { AiTag, Alert, Button, Field, Input, Spinner, cx } from "@/components/ui";
 
 const CATS = [
   { count: "employees", rate: "rateEmployee", label: "موظف" },
-  { count: "spouses", rate: "rateSpouse", label: "زوج/زوجة" },
-  { count: "children", rate: "rateChild", label: "أطفال" },
-  { count: "seniors", rate: "rateSenior", label: "أب/أم" },
+  { count: "spouses", rate: "rateSpouse", label: "زوج / زوجة" },
+  { count: "children", rate: "rateChild", label: "ابن / ابنة" },
+  { count: "seniors", rate: "rateSenior", label: "والدان" },
 ] as const;
 
 type RateKey = (typeof CATS)[number]["rate"];
@@ -27,32 +27,47 @@ interface ClassBase {
   hospitalIds: number[];
   rates: Partial<Record<RateKey, number | null>>;
 }
-type Extracted = { fallback?: boolean; classes?: (Partial<ClassBase> & { rfqClassId?: number; hospitalNames?: string[]; rateEmployee?: number; rateSpouse?: number; rateChild?: number; rateSenior?: number })[]; exclusions?: string };
+type Extracted = { fallback?: boolean; classes?: (Partial<ClassBase> & { rfqClassId?: number; rateEmployee?: number; rateSpouse?: number; rateChild?: number; rateSenior?: number })[] };
 
 const BENEFIT_ROWS: { label: string; v: (b: Benefits) => string }[] = [
-  { label: "الحد السنوي", v: (b) => money(b.annualLimit) },
-  { label: "الغرفة", v: (b) => roomLabels[b.roomType ?? "SHARED"] },
-  { label: "الولادة", v: (b) => money(b.maternityLimit) },
-  { label: "الأسنان", v: (b) => money(b.dentalLimit) },
-  { label: "النظارات", v: (b) => money(b.opticalLimit) },
-  { label: "نسبة التحمل", v: (b) => (b.opCopayPercent ? `${b.opCopayPercent}%` : "Nil") },
-  { label: "سقف التحمل", v: (b) => (b.opCopayPercent ? `${b.opCopayCap ?? "—"} ريال` : "0") },
+  { label: "الحد السنوي (ر.س)", v: (b) => money(b.annualLimit) },
+  { label: "نوع الغرفة", v: (b) => roomLabels[b.roomType ?? "SHARED"] },
+  { label: "نسبة التحمل", v: (b) => (b.opCopayPercent ? `${b.opCopayPercent}%` : "0%") },
+  { label: "سقف التحمل للزيارة", v: (b) => (b.opCopayPercent ? `${b.opCopayCap ?? "—"} ر.س` : "بدون") },
+  { label: "الولادة (ر.س)", v: (b) => money(b.maternityLimit) },
+  { label: "الأسنان (ر.س)", v: (b) => money(b.dentalLimit) },
+  { label: "النظارات (ر.س)", v: (b) => money(b.opticalLimit) },
 ];
 
-/** Insurer portal for one request: review, then (optionally) price it with the offer PDF and a total. */
-export default function PriceRfq() {
+const BANNERS: Partial<Record<Stage, { tone: string; title: string; text: (left: string) => string }>> = {
+  pricing: { tone: "bg-ask-bg text-ask", title: "أنتم ملتزمون بتسعير هذا الطلب", text: (l) => `ارفعوا عرض السعر قبل انتهاء المهلة. المتبقي: ${l}` },
+  revision: { tone: "bg-down-bg text-down", title: "العرض يحتاج تحديث", text: () => "العميل حدّث طلبه أو طلب مفاوضة. حدّثوا العرض وأعيدوا رفعه." },
+  submitted: { tone: "bg-up-bg text-up", title: "عرضكم مرفوع وبانتظار قرار العميل", text: () => "بنبلغكم أول ما يختار العميل." },
+  won: { tone: "bg-ok-bg text-ok", title: "اختار العميل عرضكم", text: () => "انكشفت هوية العميل لكم لإتمام التعاقد." },
+  partial: { tone: "bg-ok-bg text-ok", title: "اختار العميل عرضكم لبعض الفئات", text: () => "انكشفت هوية العميل لكم لإتمام التعاقد على الفئات المختارة." },
+  lost: { tone: "bg-gray-bg text-gray", title: "اختار العميل عرضًا آخر", text: () => "تفاصيل العروض الأخرى ما تظهر لكم. نشكركم على المشاركة." },
+  expired: { tone: "bg-gray-bg text-gray", title: "انتهت مهلة رفع العرض", text: () => "ما انرفع عرض خلال المهلة، وانقفل الطلب بالنسبة لكم." },
+};
+
+/** Insurer view of one request: summary first, then (after committing to price) the files and the offer upload. */
+export default function InsurerRequest() {
   const { id } = useParams<{ id: string }>();
   const { ready } = useRequireRole(["INSURER"]);
+  const counts = useInsurerCounts(ready);
   const router = useRouter();
   const [rfq, setRfq] = useState<Rfq | null>(null);
-  const [existing, setExisting] = useState<Quote | null>(null);
+  const [quote, setQuote] = useState<Quote | null>(null);
   const [claims, setClaims] = useState<ClaimsSummary | null>(null);
+  const [confirm, setConfirm] = useState(false);
   const [pdf, setPdf] = useState<{ name: string; extracted: Extracted } | null>(null);
   const [total, setTotal] = useState("");
   const [validity, setValidity] = useState(30);
   const [notes, setNotes] = useState("");
+  const [editing, setEditing] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const now = useNow();
   const fileRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(() => {
@@ -62,7 +77,7 @@ export default function PriceRfq() {
     ])
       .then(([r, q]) => {
         setRfq(r);
-        setExisting(q);
+        setQuote(q);
         if (q) {
           setTotal(String(Math.round(q.totalPremium)));
           setValidity(q.validityDays ?? 30);
@@ -77,16 +92,25 @@ export default function PriceRfq() {
     if (ready) load();
   }, [ready, load]);
 
-  if (!rfq) return <Shell ready={ready}>{error ? <Alert>{error}</Alert> : <Spinner />}</Shell>;
-  const started = !!rfq.pricingStarted;
-  const open = rfq.status === "OPEN";
-  const totalNum = Number(total.replace(/,/g, "")) || 0;
+  if (!rfq) return <Shell ready={ready} counts={counts}>{error ? <Alert>{error}</Alert> : <Spinner />}</Shell>;
 
-  async function start() {
+  const open = rfq.status === "OPEN";
+  const started = !!rfq.pricingStarted;
+  const stage: Stage = quote ? quoteStage(quote) : started ? pricingStage(rfq, now) : "open";
+  const st = STAGES[stage];
+  const banner = BANNERS[stage];
+  const left = dayText(daysUntil(rfq.pricingDueOn, now));
+  const canUpload = open && (stage === "pricing" || stage === "revision" || (stage === "submitted" && editing));
+  const totalNum = Number(total.replace(/,/g, "")) || 0;
+  const tot = CATS.map((k) => rfq.classes.reduce((s, c) => s + c[k.count], 0));
+
+  async function commit() {
     setBusy(true);
     setError(null);
     try {
       await post<Rfq>(`/insurer/rfqs/${id}/start-pricing`);
+      setConfirm(false);
+      setToast("تم الالتزام بالتسعير. انفتحت ملفات العميل، وعندكم 7 أيام لرفع العرض.");
       load();
     } catch (e) {
       setError((e as Error).message);
@@ -108,12 +132,12 @@ export default function PriceRfq() {
     }
   }
 
-  /** Per-class data comes from the offer document (or the previous offer, or the request); rates are scaled to the typed total. */
+  /** Per-class details come from the offer document (or the previous offer, or the request); rates are scaled to the typed total. */
   function buildClasses(r: Rfq) {
     const ex = pdf?.extracted.fallback ? undefined : pdf?.extracted.classes;
     const bases: ClassBase[] = r.classes.map((c, i) => {
       const e = ex?.find((x) => x.rfqClassId === c.id) ?? ex?.[i];
-      const prev = existing?.classes.find((x) => x.rfqClassId === c.id);
+      const prev = quote?.classes.find((x) => x.rfqClassId === c.id);
       if (e) {
         return { rfqClassId: c.id, insurerClassName: e.insurerClassName ?? null, networkName: e.networkName ?? null,
           benefits: { ...c.benefits, ...(e.benefits ?? {}) }, hospitalIds: c.hospitals.map((h) => h.id),
@@ -147,177 +171,312 @@ export default function PriceRfq() {
     setError(null);
     try {
       await post<Quote>(`/insurer/rfqs/${id}/quote`, {
-        validityDays: validity, exclusions: null, notes, offerFileName: pdf?.name ?? existing?.offerFileName ?? null, classes: buildClasses(rfq),
+        validityDays: validity, exclusions: null, notes, offerFileName: pdf?.name ?? quote?.offerFileName ?? null, classes: buildClasses(rfq),
       });
-      router.push("/insurer/quotes");
+      setPdf(null);
+      setEditing(false);
+      setToast(quote ? "تم تحديث عرضكم، وهو بانتظار قرار العميل." : "تم رفع عرضكم، وهو الآن بانتظار قرار العميل.");
+      load();
     } catch (e) {
       setError((e as Error).message);
+    } finally {
       setBusy(false);
     }
   }
 
-  const hasFile = !!pdf || !!existing?.offerFileName || !!existing;
-  const canSubmit = open && hasFile && totalNum > 0 && !busy;
+  // Automatic checks on the offer before it reaches the client (the design's file check).
+  const hasFile = !!pdf || !!quote?.offerFileName;
+  const validUntil = new Date(now + validity * 86400000);
+  const checks: { ok: boolean; text: string }[] = [
+    { ok: hasFile, text: hasFile ? `ملف العرض مرفق: ${pdf?.name ?? quote?.offerFileName}` : "ملف العرض (PDF) غير مرفق" },
+    { ok: totalNum > 0, text: totalNum > 0 ? `الإجمالي السنوي ${money(totalNum)} ر.س · ${money(Math.round(totalNum / Math.max(rfq.totalMembers, 1)))} للعضو` : "اكتبوا إجمالي السعر السنوي" },
+    { ok: true, text: `العرض يُسجَّل على نسخة الطلب ${rfq.revision} (${rfq.totalMembers} عضو)` },
+    { ok: !rfq.policyStart || validUntil >= new Date(now), text: `العرض صالح لين ${date(validUntil.toISOString().slice(0, 10))}` },
+  ];
+  if (pdf?.extracted.fallback) checks.push({ ok: true, text: "قراءة الملف بالذكاء الاصطناعي غير متاحة الآن: سُجّل العرض على المنافع المطلوبة، والإجمالي موزّع على الأعضاء." });
+  if (notes && notes !== notes.replace(/[\w.+-]+@[\w-]+\.[\w.]+|(?:\+?966|0)?\s*5\d(?:[\s-]?\d){7}/g, "")) {
+    checks.push({ ok: true, text: "ملاحظات العرض فيها بيانات تواصل: بتنحجب قبل ما تظهر للعميل." });
+  }
+  const failed = checks.filter((c) => !c.ok).length;
 
   return (
-    <Shell ready={ready} badge={<span className="rounded-full bg-mint px-3 py-1.5 text-[13px] font-semibold text-brand-dark">نسخة الطلب {rfq.revision}</span>}>
-      <PageHeader
-        eyebrow={<span dir="ltr">{rfq.reference}</span>}
-        title={rfq.companyName}
-        sub={<span className="flex flex-wrap items-center gap-2"><StatusBadge status={rfq.status} />{rfq.city} · {rfq.totalMembers} عضو · بداية الوثيقة {date(rfq.policyStart)} · آخر موعد {date(rfq.deadline)}{started && !existing && <Badge tone="blue">جاري التسعير</Badge>}{existing && <Badge tone="green">أرسلتم عرض</Badge>}</span>}
-      />
+    <Shell ready={ready} counts={counts}>
+      {toast && (
+        <div className="flex items-center justify-between gap-3 rounded-xl bg-ok-bg px-[18px] py-3 font-medium text-ok">
+          <span>{toast}</span>
+          <button className="min-h-11 px-1 text-sm font-semibold" onClick={() => setToast(null)}>إغلاق</button>
+        </div>
+      )}
 
-      {existing?.stale && (
-        <div className="flex items-start gap-3 rounded-xl border border-note-line bg-ask-bg px-5 py-4 text-note-text">
-          <AlertTriangle size={22} className="mt-0.5 shrink-0 text-note-strong" />
-          <div className="leading-7">
-            <strong>العميل حدّث طلبه إلى نسخة {existing.currentRevision}.</strong> عرضكم مبني على نسخة {existing.rfqRevision}
-            {existing.membersAtSubmit > 0 && <> ({existing.membersAtSubmit} عضو)</>}، والطلب الآن {existing.currentMembers} عضو. حدّثوا السعر وأعيدوا الإرسال.
+      <div><button className="flex min-h-11 items-center gap-1 text-sm font-semibold text-brand" onClick={() => router.push(stage === "open" ? "/insurer" : "/insurer/quotes")}><ArrowRight size={16} /> العودة</button></div>
+
+      <div className="flex flex-col gap-0.5">
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="m-0 text-[28px] font-bold" dir="ltr">{rfq.reference}</h1>
+          <span className={cx("rounded-full px-[11px] py-[3px] text-[13px] font-semibold", chip[st.tone])}>{st.label}</span>
+          <span className="rounded-full bg-mint px-[11px] py-[3px] text-[13px] font-semibold text-brand-dark">نسخة الطلب {rfq.revision}</span>
+        </div>
+        <span className="text-muted">{rfq.sector ?? "—"} · {rfq.city} · شركة {sizeOf(rfq.totalMembers)}</span>
+      </div>
+
+      {banner && (
+        <div className={cx("flex flex-col gap-0.5 rounded-xl px-[18px] py-3.5", banner.tone)}>
+          <span className="font-bold">{banner.title}</span>
+          <span className="text-sm">{stage === "revision" && quote?.negotiationRequested ? `طلب مفاوضة من العميل: ${quote.negotiationNote}` : banner.text(left)}</span>
+        </div>
+      )}
+
+      {rfq.revealedClient && (
+        <Box className="flex flex-col gap-3 border-[#9BD2AE]">
+          <span className="font-bold">بيانات العميل (انكشفت بعد اختيار عرضكم)</span>
+          <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(200px,1fr))]">
+            <Kv k="اسم الشركة" v={rfq.revealedClient.name} />
+            <Kv k="السجل التجاري" v={rfq.revealedClient.crNumber ?? "—"} />
+            <Kv k="مسؤول التواصل" v={rfq.revealedClient.contactName ?? "—"} />
+            <Kv k="الإيميل" v={rfq.revealedClient.contactEmail ?? "—"} ltr />
           </div>
-        </div>
+        </Box>
       )}
-      {existing?.negotiationRequested && (
-        <div className="flex items-start gap-3 rounded-xl border border-[#A9BEF5] bg-[#F5F8FF] px-5 py-4 text-up">
-          <span className="rounded-md bg-ai px-2 py-0.5 text-xs font-bold text-white">طلب مفاوضة</span>
-          <div className="leading-7"><strong>العميل طلب مفاوضة على عرضكم:</strong> {existing.negotiationNote} · حدّثوا العرض وأعيدوا الإرسال للرد.</div>
-        </div>
-      )}
+
       {error && <Alert>{error}</Alert>}
 
-      {/* Requested benefits per class: always visible */}
-      <Card>
-        <SectionTitle aside={<span className="text-[13px] text-muted">اسم العميل مخفي، والتواصل عبر قارن فقط</span>}>المنافع المطلوبة لكل فئة</SectionTitle>
-        <BenefitTable classes={rfq.classes} benefitsOf={(c) => c.benefits} extraRow={{ label: "الأعضاء", v: (c) => String(c.totalMembers) }}
-          hospitalsRow={(c) => (c.hospitals.length ? c.hospitals.map((h) => h.nameAr).join("، ") : "بدون تفضيل")} />
-      </Card>
+      <div className="grid gap-3.5 [grid-template-columns:repeat(auto-fit,minmax(200px,1fr))]">
+        <Stat label="إجمالي المؤمّن عليهم (مع التابعين)" value={rfq.totalMembers.toLocaleString("en-US")} />
+        <Stat label="عدد الفئات" value={rfq.classes.length} />
+        <Stat label="بداية الوثيقة" value={date(rfq.policyStart)} />
+        <Stat label="آخر موعد للعروض" value={date(rfq.deadline)} />
+      </div>
 
-      {!started ? (
-        <Card className="flex flex-col items-center gap-3 border-brand py-10 text-center">
-          <Lock size={32} className="text-brand" />
-          <div className="text-xl font-bold">تبون تسعّرون هذا الطلب؟</div>
-          <div className="max-w-xl leading-7 text-muted">
-            التسعير اختياري. لما تبدأون تظهر لكم بيانات الموظفين لكل فئة، وجدول منافع السنة الماضية، وتقرير المطالبات السابقة، ويشوف العميل إنكم تسعّرون طلبه.
-          </div>
-          {open ? <Button disabled={busy} onClick={start} className="px-6 py-3">سعّر الطلب الآن</Button> : <Badge>الطلب مغلق</Badge>}
-        </Card>
-      ) : (
-        <>
-          {/* Census */}
-          <Card>
-            <SectionTitle aside={<span className="text-[13px] text-muted">بدون أسماء</span>}>بيانات الموظفين</SectionTitle>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[560px] text-[15px]">
-                <thead><tr className="bg-canvas text-ink-soft"><th className="px-3 py-2 text-right">الفئة</th>{CATS.map((k) => <th key={k.count} className="px-3 py-2">{k.label}</th>)}<th className="px-3 py-2">الإجمالي</th></tr></thead>
-                <tbody className="text-center">
-                  {rfq.classes.map((c) => (
-                    <tr key={c.id} className="border-b border-divider">
-                      <td className="px-3 py-2 text-right font-semibold">{c.name}</td>
-                      {CATS.map((k) => <td key={k.count}>{c[k.count]}</td>)}
-                      <td className="font-bold">{c.totalMembers}</td>
-                    </tr>
-                  ))}
-                  <tr className="bg-canvas font-bold"><td className="px-3 py-2 text-right">المجموع</td>{CATS.map((k) => <td key={k.count}>{rfq.classes.reduce((s, c) => s + c[k.count], 0)}</td>)}<td>{rfq.totalMembers}</td></tr>
-                </tbody>
-              </table>
-            </div>
+      {/* Census per class and relation: only after committing */}
+      <Box id="census" className="scroll-mt-6 overflow-hidden !p-0">
+        <div className="flex items-center justify-between gap-2 px-5 py-4 font-bold">
+          توزيع المؤمّن عليهم حسب الفئة والعلاقة
+          {!started && <span className="flex items-center gap-1 rounded-full bg-gray-bg px-[11px] py-[3px] text-[13px] font-semibold text-gray"><Lock size={13} /> يظهر بعد الالتزام</span>}
+        </div>
+        {started ? (
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse">
+              <thead><tr><Th>الفئة</Th>{CATS.map((k) => <Th key={k.count} center>{k.label}</Th>)}<Th center>الإجمالي</Th></tr></thead>
+              <tbody>
+                {rfq.classes.map((c) => (
+                  <tr key={c.id} className="hover:bg-paper">
+                    <Td bold>{c.name}</Td>{CATS.map((k) => <Td key={k.count} center>{c[k.count]}</Td>)}<Td center bold>{c.totalMembers}</Td>
+                  </tr>
+                ))}
+                <tr className="bg-[#F7F6F2]"><Td bold>الإجمالي</Td>{tot.map((n, i) => <Td key={i} center bold>{n}</Td>)}<Td center bold>{rfq.totalMembers}</Td></tr>
+              </tbody>
+            </table>
             {rfq.censusReview && (
-              <div className="mt-4 rounded-xl border border-note-line bg-ask-bg px-4 py-3 text-[14px] leading-7 text-note-text">
-                <div className="flex items-center gap-2 font-bold"><AlertTriangle size={16} className="text-note-strong" /> ملاحظات على ملف الموظفين كمّل عليها العميل</div>
+              <div className="m-5 mt-0 rounded-xl bg-ask-bg px-4 py-3 text-sm leading-7 text-ask">
+                <b>ملاحظات على ملف الموظفين كمّل عليها العميل:</b>
                 <div className="whitespace-pre-line">{rfq.censusReview}</div>
               </div>
             )}
-          </Card>
+          </div>
+        ) : (
+          <div className="px-5 pb-5 text-sm text-muted">عدد الأعضاء لكل فئة حسب العلاقة (موظف، زوج، أبناء، والدان) يظهر بعد الالتزام بتسعير الطلب.</div>
+        )}
+      </Box>
 
-          {/* Claims experience */}
-          <Card>
-            <SectionTitle aside={<AiTag label="مستخرج من تقرير المطالبات" />}>المطالبات السابقة</SectionTitle>
-            {claims ? (
-              <div className="flex flex-col gap-4">
-                <div className="grid gap-3 sm:grid-cols-4">
-                  <Mini label="فترة التقرير" value={`${claims.months} شهر`} sub={`${date(claims.from)} – ${date(claims.to)}`} />
-                  <Mini label="نسبة الخسارة (آخر سنة)" value={`${claims.lossRatioPercent}%`} strong />
-                  <Mini label="المطالبات المدفوعة" value={money(claims.claimsPaid)} sub="ريال" />
-                  <Mini label="القسط" value={money(claims.premium)} sub="ريال" />
-                </div>
-                <table className="w-full text-sm">
-                  <thead><tr className="bg-canvas text-ink-soft"><th className="px-3 py-2 text-right">السنة</th><th>القسط</th><th>المطالبات</th><th>نسبة الخسارة</th></tr></thead>
-                  <tbody className="text-center">
-                    {claims.years.map((y) => (
-                      <tr key={y.label} className="border-b border-divider"><td className="px-3 py-2 text-right">{y.label}</td><td>{money(y.premium)}</td><td>{money(y.claimsPaid)}</td><td className="font-semibold">{y.lossRatioPercent}%</td></tr>
-                    ))}
-                  </tbody>
-                </table>
-                {rfq.claimsFileName && <div className="text-[13px] text-muted">الملف: <span dir="ltr">{rfq.claimsFileName}</span></div>}
-              </div>
-            ) : <div className="text-muted">جاري التحميل…</div>}
-          </Card>
+      {/* Requested benefits: always visible */}
+      <Box className="overflow-hidden !p-0">
+        <div className="px-5 py-4 font-bold">المنافع المطلوبة لكل فئة</div>
+        <BenefitTable classes={rfq.classes} benefitsOf={(c) => c.benefits} hospitals />
+      </Box>
 
-          {/* Last year's table of benefits */}
-          <Card>
-            <SectionTitle aside={<span className="flex items-center gap-1 text-[13px] text-muted"><History size={14} /> الوثيقة الحالية</span>}>جدول منافع السنة الماضية (ToB)</SectionTitle>
-            <BenefitTable classes={rfq.classes} benefitsOf={(c) => lastYearToB(c.name)} />
-          </Card>
+      {rfq.notes && (
+        <Box className="flex flex-col gap-2">
+          <span className="font-bold">ملاحظات العميل</span>
+          <span className="text-ink-soft">{rfq.notes}</span>
+          {rfq.notes.includes("██") && <span className="text-[13px] text-muted">تم حجب بيانات التواصل تلقائيًا من النص الحر.</span>}
+        </Box>
+      )}
 
-          {/* Pricing */}
-          <Card className="flex flex-col gap-5 border-brand">
-            <SectionTitle>{existing ? "تحديث عرضكم" : "إرسال العرض"}</SectionTitle>
-            <input ref={fileRef} type="file" accept="application/pdf" className="hidden" onChange={(e) => e.target.files?.[0] && onPdf(e.target.files[0])} />
-            <div className={cx("flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-dashed p-5", hasFile ? "border-mint-line bg-mint-soft" : "border-line-strong bg-canvas")}>
-              <div className="flex items-center gap-3">
-                {hasFile ? <FileCheck2 size={28} className="text-brand" /> : <FileUp size={28} className="text-brand" />}
-                <div>
-                  <div className="font-semibold">{pdf ? <span dir="ltr">{pdf.name}</span> : existing?.offerFileName ? <span dir="ltr">{existing.offerFileName}</span> : existing ? "عرضكم المرسل سابقًا" : "ارفعوا ملف عرضكم (PDF) *"}</div>
-                  <div className="text-[13px] text-muted">الفئات والشبكات والمنافع تُستخرج من الملف تلقائيًا وتُقارن بطلب العميل.</div>
-                </div>
-              </div>
-              <Button variant="outline" disabled={busy || !open} onClick={() => fileRef.current?.click()}>{hasFile ? "استبدال الملف" : "رفع ملف العرض"}</Button>
+      {/* Files and the commitment */}
+      <Box className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <span className="font-bold">ملفات الطلب</span>
+          {started ? <Chip tone="green">متاحة</Chip> : <Chip tone="gray">مقفلة</Chip>}
+        </div>
+        <div className="flex flex-col gap-2.5">
+          {[
+            { name: "بيانات الموظفين", desc: "بدون أسماء: الفئة والعلاقة والعدد، مع ملاحظات فحص الملف", href: "#census" },
+            { name: "تقرير المطالبات", desc: rfq.claimsFrom ? `${date(rfq.claimsFrom)} – ${date(rfq.claimsTo)}` : "آخر 30 شهرًا", href: "#claims" },
+            { name: "جدول منافع السنة الماضية (ToB)", desc: "منافع الوثيقة الحالية لكل فئة", href: "#tob" },
+          ].map((f) => (
+            <div key={f.name} className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-line px-3.5 py-3">
+              <div className="flex flex-col"><span className="font-semibold">{f.name}</span><span className="text-[13px] text-muted">{f.desc}</span></div>
+              {started ? <a href={f.href}><Button variant="outline">عرض</Button></a> : <Lock size={20} className="text-muted" aria-label="مقفل" />}
             </div>
-            <div className="grid gap-4 sm:grid-cols-3">
-              <Field label="إجمالي السعر السنوي (ريال، بدون ضريبة) *" hint={totalNum ? `شامل الضريبة 15%: ${money(Math.round(totalNum * 1.15))} · ${money(Math.round(totalNum / rfq.totalMembers))} للعضو` : "اكتبوا الإجمالي كما في عرضكم"}>
-                <Input dir="ltr" inputMode="numeric" value={total} disabled={!open} onChange={(e) => setTotal(e.target.value.replace(/[^\d.,]/g, ""))} />
-              </Field>
-              <Field label="صلاحية العرض (يوم)"><Input type="number" min={1} dir="ltr" value={validity} disabled={!open} onChange={(e) => setValidity(Number(e.target.value))} /></Field>
-              <Field label="ملاحظات للعميل"><Input value={notes} disabled={!open} onChange={(e) => setNotes(e.target.value)} /></Field>
+          ))}
+        </div>
+
+        {!started && open && !confirm && (
+          <div className="flex flex-col gap-3 border-t border-divider pt-4">
+            <span className="text-sm text-ink-soft">التسعير اختياري. لفتح الملفات والتمكّن من رفع العرض، التزموا بتسعير هذا الطلب، وبيشوف العميل إنكم تسعّرون طلبه.</span>
+            <div><Button onClick={() => setConfirm(true)}>الالتزام بتسعير هذا الطلب</Button></div>
+          </div>
+        )}
+        {!started && open && confirm && (
+          <div className="flex flex-col gap-3 rounded-xl bg-ask-bg px-[18px] py-4 text-ask">
+            <span className="font-bold">تأكيد الالتزام</span>
+            <span className="text-sm">بعد التأكيد ما تقدرون تنسحبون من هذا الطلب. عندكم 7 أيام لرفع عرض السعر (أو لين آخر موعد للعروض إذا كان أقرب)، وإذا انتهت المهلة بدون رفع يُسجَّل ذلك في سجل أدائكم.</span>
+            <div className="flex flex-wrap gap-2.5">
+              <Button variant="danger" disabled={busy} onClick={commit}>تأكيد الالتزام</Button>
+              <Button variant="outline" onClick={() => setConfirm(false)}>تراجع قبل الالتزام</Button>
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <span className="flex items-center gap-1.5 text-[13px] text-muted"><ShieldCheck size={15} /> العرض يُسجَّل على نسخة الطلب {rfq.revision} ({rfq.totalMembers} عضو)</span>
-              <Button disabled={!canSubmit} onClick={submit} className="px-5 py-3"><Send size={16} /> {existing ? "تحديث العرض" : "إرسال العرض"}</Button>
-            </div>
-          </Card>
+          </div>
+        )}
+        {!open && !started && <Chip tone="gray">الطلب مغلق</Chip>}
+      </Box>
+
+      {started && (
+        <>
+          <div id="claims" className="scroll-mt-6">
+            <Box className="flex flex-col gap-4">
+              <div className="flex items-center justify-between gap-2"><span className="font-bold">تقرير المطالبات السابقة</span><AiTag label="مستخرج من التقرير" /></div>
+              {claims ? (
+                <>
+                  <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(170px,1fr))]">
+                    <Kv k="فترة التقرير" v={`${claims.months} شهر`} sub={`${date(claims.from)} – ${date(claims.to)}`} box />
+                    <Kv k="نسبة الخسارة (آخر سنة)" v={`${claims.lossRatioPercent}%`} box />
+                    <Kv k="المطالبات المدفوعة (ر.س)" v={money(claims.claimsPaid)} box />
+                    <Kv k="القسط (ر.س)" v={money(claims.premium)} box />
+                  </div>
+                  <table className="w-full border-collapse">
+                    <thead><tr><Th>السنة</Th><Th center>القسط</Th><Th center>المطالبات</Th><Th center>نسبة الخسارة</Th></tr></thead>
+                    <tbody>
+                      {claims.years.map((y) => (
+                        <tr key={y.label}><Td>{y.label}</Td><Td center>{money(y.premium)}</Td><Td center>{money(y.claimsPaid)}</Td><Td center bold>{y.lossRatioPercent}%</Td></tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  {rfq.claimsFileName && <span className="text-[13px] text-muted">الملف: <span dir="ltr">{rfq.claimsFileName}</span></span>}
+                </>
+              ) : <span className="text-muted">جاري التحميل…</span>}
+            </Box>
+          </div>
+          <div id="tob" className="scroll-mt-6">
+            <Box className="overflow-hidden !p-0">
+              <div className="px-5 py-4 font-bold">جدول منافع السنة الماضية (ToB)</div>
+              <BenefitTable classes={rfq.classes} benefitsOf={(c) => lastYearToB(c.name)} />
+            </Box>
+          </div>
         </>
+      )}
+
+      {/* Offer upload */}
+      {canUpload && (
+        <Box className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <span className="font-bold">{quote ? "تحديث عرض السعر" : "رفع عرض السعر"}</span>
+            <span className="text-[13px] text-muted">1) ارفعوا ملف عرضكم   2) اكتبوا الإجمالي   3) راجعوا الفحص وأكّدوا</span>
+          </div>
+          <input ref={fileRef} type="file" accept="application/pdf" className="hidden" onChange={(e) => e.target.files?.[0] && onPdf(e.target.files[0])} />
+          <div className={cx("flex flex-col items-center gap-3 rounded-xl border-2 border-dashed p-7 text-center", hasFile ? "border-mint-line bg-mint-soft" : "border-[#B9C7C7] bg-[#FAFCFC]")}>
+            {hasFile ? <FileCheck2 size={28} className="text-brand" /> : <FileUp size={28} className="text-brand" />}
+            <span className="text-ink-soft">{hasFile ? <span dir="ltr">{pdf?.name ?? quote?.offerFileName}</span> : "ارفعوا ملف عرض السعر (PDF)"}</span>
+            <span className="text-[13px] text-muted">الفئات والشبكات والمنافع تُقرأ من الملف تلقائيًا وتُقارن بطلب العميل.</span>
+            <Button variant={hasFile ? "outline" : "primary"} disabled={busy} onClick={() => fileRef.current?.click()}>{hasFile ? "استبدال الملف" : "اختيار ملف"}</Button>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Field label="إجمالي السعر السنوي (ر.س، قبل الضريبة) *">
+              <Input dir="ltr" inputMode="numeric" value={total} onChange={(e) => setTotal(e.target.value.replace(/[^\d.,]/g, ""))} />
+            </Field>
+            <Field label="صلاحية العرض (يوم)"><Input type="number" min={1} dir="ltr" value={validity} onChange={(e) => setValidity(Number(e.target.value))} /></Field>
+            <Field label="ملاحظات للعميل"><Input value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>
+          </div>
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <span className="font-semibold">فحص العرض قبل إرساله</span>
+              <Chip tone={failed ? "red" : "green"}>{failed ? `${failed} ${failed === 1 ? "نقص" : "نواقص"}` : "جاهز للرفع"}</Chip>
+            </div>
+            {checks.map((c, i) => (
+              <div key={i} className="flex items-start gap-3 rounded-[10px] border border-line px-3.5 py-2.5">
+                <Chip tone={c.ok ? "green" : "red"} wide>{c.ok ? "سليم" : "ناقص"}</Chip>
+                <span className="text-sm">{c.text}</span>
+              </div>
+            ))}
+          </div>
+          <div className="flex flex-wrap gap-2.5">
+            <Button disabled={busy || failed > 0} onClick={submit}>{quote ? "تأكيد تحديث العرض للعميل" : "تأكيد رفع العرض للعميل"}</Button>
+            {editing && <Button variant="outline" onClick={() => setEditing(false)}>إلغاء التعديل</Button>}
+          </div>
+        </Box>
+      )}
+
+      {/* Offer summary */}
+      {quote && !canUpload && (
+        <Box className="flex flex-col gap-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <span className="font-bold">عرضكم المرفوع</span>
+            <span className="flex items-center gap-2">
+              <Chip tone="gray">على نسخة الطلب {quote.rfqRevision}</Chip>
+              {open && stage === "submitted" && <Button variant="outline" onClick={() => setEditing(true)}>تحديث العرض</Button>}
+            </span>
+          </div>
+          <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(200px,1fr))]">
+            <Kv k="القسط قبل الضريبة" v={money(Math.round(quote.totalPremium))} box />
+            <Kv k="ضريبة القيمة المضافة 15%" v={money(Math.round(quote.totalPremium * 0.15))} box />
+            <Kv k="الإجمالي" v={money(Math.round(quote.totalPremium * 1.15))} box />
+          </div>
+          <span className="text-[13px] text-muted">الأرقام بالريال السعودي. تفاصيل العروض الأخرى ما تظهر لكم.{quote.offerFileName && <> · الملف: <span dir="ltr">{quote.offerFileName}</span></>}</span>
+        </Box>
       )}
     </Shell>
   );
 }
 
-function BenefitTable({ classes, benefitsOf, extraRow, hospitalsRow }: {
-  classes: RfqClass[]; benefitsOf: (c: RfqClass) => Benefits; extraRow?: { label: string; v: (c: RfqClass) => string }; hospitalsRow?: (c: RfqClass) => string;
-}) {
+function BenefitTable({ classes, benefitsOf, hospitals }: { classes: RfqClass[]; benefitsOf: (c: RfqClass) => Benefits; hospitals?: boolean }) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[560px] text-[15px]">
-        <thead><tr className="bg-canvas text-ink-soft"><th className="w-44 px-3 py-2 text-right">المنفعة</th>{classes.map((c) => <th key={c.id} className="px-3 py-2 text-right">{c.name}</th>)}</tr></thead>
+      <table className="w-full border-collapse">
+        <thead><tr><Th>المنفعة</Th>{classes.map((c) => <Th key={c.id} center>{c.name}</Th>)}</tr></thead>
         <tbody>
-          {extraRow && <tr className="border-b border-divider"><td className="px-3 py-2 text-muted">{extraRow.label}</td>{classes.map((c) => <td key={c.id} className="px-3 py-2 font-semibold">{extraRow.v(c)}</td>)}</tr>}
           {BENEFIT_ROWS.map((row) => (
-            <tr key={row.label} className="border-b border-divider">
-              <td className="px-3 py-2 text-muted">{row.label}</td>
-              {classes.map((c) => <td key={c.id} className="px-3 py-2">{row.v(benefitsOf(c))}</td>)}
-            </tr>
+            <tr key={row.label} className="hover:bg-paper"><Td bold>{row.label}</Td>{classes.map((c) => <Td key={c.id} center>{row.v(benefitsOf(c))}</Td>)}</tr>
           ))}
-          {hospitalsRow && <tr><td className="px-3 py-2 text-muted">مستشفيات مفضّلة</td>{classes.map((c) => <td key={c.id} className="px-3 py-2 text-sm">{hospitalsRow(c)}</td>)}</tr>}
+          {hospitals && (
+            <tr className="hover:bg-paper"><Td bold>مستشفيات مفضّلة</Td>
+              {classes.map((c) => <Td key={c.id} center small>{c.hospitals.length ? c.hospitals.map((h) => h.nameAr).join("، ") : "بدون تفضيل"}</Td>)}</tr>
+          )}
         </tbody>
       </table>
     </div>
   );
 }
 
-function Mini({ label, value, sub, strong }: { label: string; value: string; sub?: string; strong?: boolean }) {
+function Box({ children, className, id }: { children?: ReactNode; className?: string; id?: string }) {
+  return <section id={id} className={cx("rounded-[14px] border border-line bg-white p-5", className)}>{children}</section>;
+}
+
+function Th({ children, center }: { children: ReactNode; center?: boolean }) {
+  return <th className={cx("whitespace-nowrap border-b border-line bg-[#F7F6F2] px-3.5 py-3 text-[13px] font-semibold text-muted", center ? "text-center" : "text-right")}>{children}</th>;
+}
+
+function Td({ children, center, bold, small }: { children: ReactNode; center?: boolean; bold?: boolean; small?: boolean }) {
+  return <td className={cx("border-b border-[#EEECE6] px-3.5 py-3", small ? "text-[13px]" : "text-sm", center && "text-center", bold && "font-semibold")}>{children}</td>;
+}
+
+function Chip({ children, tone, wide }: { children: ReactNode; tone: "gray" | "green" | "red" | "amber" | "blue"; wide?: boolean }) {
+  return <span className={cx("inline-flex items-center justify-center whitespace-nowrap rounded-full px-[11px] py-[3px] text-[13px] font-semibold", chip[tone], wide && "min-w-16")}>{children}</span>;
+}
+
+function Stat({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <div className={cx("rounded-lg px-4 py-3", strong ? "bg-brand text-white" : "bg-canvas")}>
-      <div className={cx("text-[13px]", strong ? "text-white/80" : "text-muted")}>{label}</div>
-      <div className="text-xl font-bold">{value}</div>
-      {sub && <div className={cx("text-[12px]", strong ? "text-white/70" : "text-muted")}>{sub}</div>}
+    <div className="rounded-[14px] border border-line bg-white p-4">
+      <div className="text-[13px] text-muted">{label}</div>
+      <div className="text-[26px] font-bold">{value}</div>
+    </div>
+  );
+}
+
+function Kv({ k, v, sub, ltr, box }: { k: string; v: ReactNode; sub?: string; ltr?: boolean; box?: boolean }) {
+  return (
+    <div className={cx(box && "rounded-[10px] bg-[#F7F6F2] px-3.5 py-3")}>
+      <div className="text-xs text-muted">{k}</div>
+      <div className={cx(box ? "text-lg font-bold" : "")} dir={ltr ? "ltr" : undefined} style={ltr ? { textAlign: "right" } : undefined}>{v}</div>
+      {sub && <div className="text-xs text-muted">{sub}</div>}
     </div>
   );
 }

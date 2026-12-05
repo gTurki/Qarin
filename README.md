@@ -134,7 +134,8 @@ network membership in the demo is invented.
 ## Insurer rules
 
 - Insurers never see the client's name (only sector and region), so all contact goes through Qarin.
-- Pricing is optional. An insurer reviews the requested benefits per class, then presses "سعّر الطلب" to unlock the census, last year's table of benefits and the claims history; the client then sees that insurer as pricing.
+- Pricing is optional. An insurer reviews the requested benefits per class, then commits to price ("الالتزام بتسعير هذا الطلب", confirmed, no withdrawal) to unlock the census, last year's table of benefits and the claims history; it then has 7 days (or until the request deadline, if sooner) to upload the offer, and the client sees that insurer as pricing.
+- Contact details in the client's free-text notes are masked before insurers see them. The client's name, CR number and contact are revealed to an insurer only once the client chooses its offer.
 - An offer is the insurer's PDF plus a total it types itself. Classes, networks and benefits are read from the PDF (offline, the offer is recorded against the requested benefits and the total is spread per member).
 - Priced requests leave the available list and move to the offers dashboard: pricing, waiting for the client, won, partly won, not selected.
 - There is no self sign-up. The admin provisions accounts with a temporary password that is shown once; the user must replace it at first sign-in before the rest of the platform opens. Suspended accounts cannot sign in, and their existing sessions stop working.

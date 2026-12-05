@@ -1,103 +1,113 @@
 "use client";
 
-import { AlertTriangle, TrendingDown, TrendingUp } from "lucide-react";
-import { money } from "@/lib/format";
-import { AiTag, Card, SectionTitle, cx } from "./ui";
+import { cx } from "./ui";
 
 /**
- * Insurer view of its own clients' policy performance (clients shown anonymously).
- * Demo portfolio; in production it is built from the claims data of policies won on the platform.
+ * Insurer view of its current clients' policy performance (clients shown anonymously), from the team design.
+ * Demo data; in production it is built from the claims data of policies won on the platform.
  */
-const CLIENTS = [
-  { code: "C-1042", sector: "المقاولات والإنشاءات", region: "الرياض", members: 298, premium: 4_870_000, loss: [69, 82, 80], renewal: "2027-01-01" },
-  { code: "C-1187", sector: "الصناعات الغذائية", region: "الدمام", members: 335, premium: 3_960_000, loss: [74, 71, 66], renewal: "2027-02-01" },
-  { code: "C-1203", sector: "التجزئة", region: "جدة", members: 612, premium: 6_240_000, loss: [88, 93, 97], renewal: "2027-03-15" },
-  { code: "C-1255", sector: "التقنية", region: "الرياض", members: 141, premium: 2_380_000, loss: [58, 61, 63], renewal: "2027-04-01" },
-  { code: "C-1310", sector: "النقل والخدمات اللوجستية", region: "الشرقية", members: 420, premium: 3_510_000, loss: [79, 76, 74], renewal: "2027-06-01" },
+const MONTHS = ["يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+const PREMIUMS = [683, 683, 683, 683, 683, 683];
+const CLAIMS = [430, 470, 510, 540, 560, 510];
+const CLIENTS: [string, number, number, number][] = [
+  ["عميل 1 · مقاولات", 412, 1820000, 1310000],
+  ["عميل 2 · تجزئة", 268, 1150000, 1260000],
+  ["عميل 3 · صناعة", 190, 960000, 540000],
+  ["عميل 4 · تقنية", 96, 610000, 280000],
+  ["عميل 5 · تعليم", 325, 1420000, 1110000],
+  ["عميل 6 · لوجستيات", 505, 2240000, 1590000],
 ];
-const TARGET = 75;
+const fmt = (n: number) => n.toLocaleString("en-US");
 
 export function ClientPortfolio() {
-  const members = CLIENTS.reduce((s, c) => s + c.members, 0);
-  const premium = CLIENTS.reduce((s, c) => s + c.premium, 0);
-  const claims = CLIENTS.reduce((s, c) => s + (c.premium * c.loss[2]) / 100, 0);
-  const portfolioLoss = Math.round((claims / premium) * 100);
-  const atRisk = CLIENTS.filter((c) => c.loss[2] > TARGET);
-  const maxLoss = 100;
+  const premium = CLIENTS.reduce((s, c) => s + c[2], 0);
+  const claims = CLIENTS.reduce((s, c) => s + c[3], 0);
+  const max = 700;
 
   return (
     <>
-      <section className="grid gap-3 sm:grid-cols-4">
-        <Tile label="عملاء المحفظة" value={String(CLIENTS.length)} sub={`${money(members)} عضو`} />
-        <Tile label="أقساط المحفظة" value={`${(premium / 1e6).toFixed(1)}M`} sub="ريال سنويًا" />
-        <Tile label="نسبة الخسارة للمحفظة" value={`${portfolioLoss}%`} sub={`المستهدف ${TARGET}%`} strong />
-        <Tile label="عملاء فوق المستهدف" value={String(atRisk.length)} sub="يحتاجون مراجعة عند التجديد" />
-      </section>
+      <div className="grid gap-3.5 [grid-template-columns:repeat(auto-fit,minmax(200px,1fr))]">
+        <Tile label="عدد العملاء" value={String(CLIENTS.length)} />
+        <Tile label="إجمالي الأقساط السنوية" value={fmt(premium)} />
+        <Tile label="إجمالي المطالبات" value={fmt(claims)} />
+        <Tile label="نسبة الخسارة الإجمالية" value={`${Math.round((claims / premium) * 100)}%`} />
+      </div>
 
-      <Card>
-        <SectionTitle aside={<AiTag label="من بيانات المطالبات" />}>نسبة الخسارة لكل عميل (2026)</SectionTitle>
-        <div className="flex flex-col gap-3">
-          {[...CLIENTS].sort((a, b) => b.loss[2] - a.loss[2]).map((c) => (
-            <div key={c.code} className="grid grid-cols-[150px_1fr_56px] items-center gap-3 text-sm" title={`${c.code}: ${c.loss.join("% ← ")}%`}>
-              <span><b>{c.code}</b> <span className="text-muted">· {c.sector}</span></span>
-              <div className="relative h-3 rounded-full bg-canvas">
-                <div className={cx("h-3 rounded-full", c.loss[2] > TARGET ? "bg-amber" : "bg-brand")} style={{ width: `${(c.loss[2] / maxLoss) * 100}%` }} />
-                <span className="absolute -top-1 h-5 w-0.5 bg-ink" style={{ right: `${TARGET}%` }} />
-              </div>
-              <span className="text-left font-bold">{c.loss[2]}%</span>
+      <section className="flex flex-col gap-3.5 rounded-[14px] border border-line bg-white p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <span className="font-bold">الأقساط مقابل المطالبات، آخر 6 أشهر (بآلاف الريالات)</span>
+          <div className="flex gap-4 text-sm">
+            <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-[3px] bg-[#257de0]" />الأقساط</span>
+            <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-[3px] bg-[#f47230]" />المطالبات</span>
+          </div>
+        </div>
+        <div className="flex h-[250px] items-end justify-around gap-3 border-b border-line-strong pt-6">
+          {MONTHS.map((m, i) => (
+            <div key={m} className="flex h-[210px] items-end gap-[3px]">
+              <Bar value={PREMIUMS[i]} max={max} color="#257de0" label={i === 5} title={`${m} · الأقساط: ${PREMIUMS[i]} ألف`} />
+              <Bar value={CLAIMS[i]} max={max} color="#f47230" label={i === 5} title={`${m} · المطالبات: ${CLAIMS[i]} ألف`} />
             </div>
           ))}
-          <div className="flex items-center gap-2 text-[13px] text-muted"><span className="inline-block h-3 w-0.5 bg-ink" /> المستهدف {TARGET}%</div>
         </div>
-      </Card>
+        <div className="flex justify-around text-[13px] text-muted">{MONTHS.map((m) => <span key={m}>{m}</span>)}</div>
+      </section>
 
-      <Card>
-        <SectionTitle>أداء العملاء</SectionTitle>
+      <section className="overflow-hidden rounded-[14px] border border-line bg-white">
+        <div className="px-5 py-4 font-bold">أداء كل عميل</div>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[720px] text-[15px]">
-            <thead><tr className="bg-canvas text-ink-soft"><th className="px-3 py-2 text-right">العميل</th><th>المنطقة</th><th>الأعضاء</th><th>القسط</th><th>الخسارة 2024 ← 2026</th><th>الاتجاه</th><th>التجديد</th></tr></thead>
-            <tbody className="text-center">
-              {CLIENTS.map((c) => {
-                const up = c.loss[2] > c.loss[1];
+          <table className="w-full min-w-[720px] border-collapse">
+            <thead>
+              <tr>{["العميل", "المؤمّن عليهم", "الأقساط (ر.س)", "المطالبات (ر.س)", "نسبة الخسارة", "التقييم"].map((h, i) => (
+                <th key={h} className={cx("whitespace-nowrap border-b border-line bg-[#F7F6F2] px-3.5 py-3 text-right text-[13px] font-semibold text-muted", i === 1 && "text-center", i === 4 && "min-w-[200px]")}>{h}</th>
+              ))}</tr>
+            </thead>
+            <tbody>
+              {CLIENTS.map(([name, members, p, c]) => {
+                const ratio = Math.round((c / p) * 100);
+                const tone = ratio > 100 ? "bg-down-bg text-down" : ratio >= 75 ? "bg-ask-bg text-ask" : "bg-ok-bg text-ok";
                 return (
-                  <tr key={c.code} className="border-b border-divider">
-                    <td className="px-3 py-2.5 text-right"><b>{c.code}</b><div className="text-[13px] text-muted">{c.sector}</div></td>
-                    <td>{c.region}</td>
-                    <td>{c.members}</td>
-                    <td>{money(c.premium)}</td>
-                    <td>{c.loss.map((v) => `${v}%`).join(" ← ")}</td>
-                    <td>
-                      <span className={cx("inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-semibold", up ? "bg-down-bg text-down" : "bg-ok-bg text-ok")}>
-                        {up ? <TrendingUp size={14} /> : <TrendingDown size={14} />} {up ? "يرتفع" : "يتحسن"}
-                      </span>
+                  <tr key={name} className="hover:bg-paper">
+                    <td className="border-b border-[#EEECE6] px-3.5 py-3 text-sm font-semibold">{name}</td>
+                    <td className="border-b border-[#EEECE6] px-3.5 py-3 text-center text-sm">{fmt(members)}</td>
+                    <td className="border-b border-[#EEECE6] px-3.5 py-3 text-sm">{fmt(p)}</td>
+                    <td className="border-b border-[#EEECE6] px-3.5 py-3 text-sm">{fmt(c)}</td>
+                    <td className="border-b border-[#EEECE6] px-3.5 py-3 text-sm">
+                      <div className="flex items-center gap-2.5">
+                        <div className="h-2 flex-1 overflow-hidden rounded bg-gray-bg">
+                          <div className="h-2 rounded" style={{ width: `${(Math.min(ratio, 120) / 120) * 100}%`, background: ratio > 100 ? "#9B2C20" : "#257de0" }} />
+                        </div>
+                        <span className="min-w-[42px] font-bold">{ratio}%</span>
+                      </div>
                     </td>
-                    <td>{c.renewal}</td>
+                    <td className="border-b border-[#EEECE6] px-3.5 py-3 text-sm">
+                      <span className={cx("rounded-full px-[11px] py-[3px] text-[13px] font-semibold", tone)}>{ratio > 100 ? "مرتفع" : ratio >= 75 ? "مراقبة" : "جيد"}</span>
+                    </td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
         </div>
-      </Card>
-
-      {atRisk.length > 0 && (
-        <div className="flex items-start gap-3 rounded-xl border border-note-line bg-ask-bg px-5 py-4 text-note-text">
-          <AlertTriangle size={20} className="mt-0.5 shrink-0 text-note-strong" />
-          <div className="leading-7">
-            <b>{atRisk.map((c) => c.code).join("، ")}</b> فوق نسبة الخسارة المستهدفة. راجعوا تسعير التجديد، أو اقترحوا برنامج إدارة أمراض مزمنة أو شبكة بديلة قبل موعد التجديد.
-          </div>
-        </div>
-      )}
+        <div className="px-5 py-3 text-[13px] text-muted">التقييم: أقل من 75% جيد، من 75% إلى 100% مراقبة، وأكثر من 100% مرتفع.</div>
+      </section>
     </>
   );
 }
 
-function Tile({ label, value, sub, strong }: { label: string; value: string; sub: string; strong?: boolean }) {
+function Bar({ value, max, color, label, title }: { value: number; max: number; color: string; label: boolean; title: string }) {
   return (
-    <div className={cx("rounded-[14px] p-4", strong ? "bg-brand text-white" : "border border-line bg-white")}>
-      <div className={cx("text-[13px]", strong ? "text-white/80" : "text-muted")}>{label}</div>
-      <div className="mt-1 text-2xl font-bold" dir="ltr" style={{ textAlign: "right" }}>{value}</div>
-      <div className={cx("text-[12px]", strong ? "text-white/75" : "text-muted")}>{sub}</div>
+    <div title={title} className="flex flex-col items-center justify-end gap-0.5">
+      {label && <span className="text-xs">{value}</span>}
+      <div className="w-[26px] rounded-t" style={{ height: Math.round((value / max) * 180), background: color }} />
+    </div>
+  );
+}
+
+function Tile({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-[14px] border border-line bg-white p-4">
+      <div className="text-[13px] text-muted">{label}</div>
+      <div className="text-[26px] font-bold">{value}</div>
     </div>
   );
 }

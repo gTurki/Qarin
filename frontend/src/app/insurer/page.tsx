@@ -2,55 +2,90 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { CalendarDays, Layers, Users } from "lucide-react";
+import { Lock } from "lucide-react";
 import { api } from "@/lib/api";
 import { useRequireRole } from "@/lib/auth";
-import { date, roomLabels } from "@/lib/format";
+import { dayText, daysUntil, sizeOf, useInsurerCounts, useNow } from "@/lib/insurer";
 import type { Rfq } from "@/lib/types";
 import { PageHeader, Shell } from "@/components/Shell";
-import { Alert, Badge, Button, Card, Empty, Spinner } from "@/components/ui";
+import { Alert, Button, Card, Select, Spinner } from "@/components/ui";
 
-/** Open requests this insurer has not priced yet. Pricing is optional; priced requests move to the offers dashboard. */
-export default function InsurerHome() {
-  const { user, ready } = useRequireRole(["INSURER"]);
+/** Open requests this insurer has not committed to. Pricing is optional; committed requests move to tracking. */
+export default function InsurerRequests() {
+  const { ready } = useRequireRole(["INSURER"]);
+  const counts = useInsurerCounts(ready);
   const [rfqs, setRfqs] = useState<Rfq[] | null>(null);
+  const [sector, setSector] = useState("all");
+  const [city, setCity] = useState("all");
+  const now = useNow();
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (ready) api<Rfq[]>("/insurer/rfqs").then(setRfqs).catch((e) => setError(e.message));
+    if (ready) api<Rfq[]>("/insurer/rfqs").then((rs) => setRfqs(rs.filter((r) => !r.pricingStarted))).catch((e) => setError(e.message));
   }, [ready]);
 
+  const uniq = (xs: (string | null)[]) => [...new Set(xs.filter((x): x is string => !!x))];
+  const sectors = uniq((rfqs ?? []).map((r) => r.sector));
+  const cities = uniq((rfqs ?? []).map((r) => r.city));
+  const shown = (rfqs ?? []).filter((r) => (sector === "all" || r.sector === sector) && (city === "all" || r.city === city));
+
   return (
-    <Shell ready={ready}>
-      <PageHeader title={`الطلبات المتاحة · ${user?.insurerName ?? ""}`} sub="استعرضوا الطلبات، وسعّروا اللي يناسبكم. الطلبات اللي سعّرتوها تنتقل لصفحة متابعة عروضي." />
+    <Shell ready={ready} counts={counts}>
+      <PageHeader title="طلبات التسعير المتاحة" sub="اختاروا طلبًا لاستعراض ملخصه. أسماء الشركات مخفية، وملفاتها ما تتوفر إلا بعد الالتزام بالتسعير." />
+
+      <div className="flex items-center gap-3.5 rounded-[14px] border border-mint-line bg-mint-soft px-[18px] py-3.5 text-sm text-ink-soft">
+        <Lock size={22} className="shrink-0 text-brand" />
+        التواصل يتم داخل المنصة فقط. بيانات التواصل في ملاحظات العميل تُحجب تلقائيًا، وتنكشف هوية العميل لكم فقط إذا اختار عرضكم.
+      </div>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <Select aria-label="القطاع" value={sector} onChange={(e) => setSector(e.target.value)} className="!w-auto min-w-44">
+          <option value="all">كل القطاعات</option>
+          {sectors.map((s) => <option key={s} value={s}>{s}</option>)}
+        </Select>
+        <Select aria-label="المدينة" value={city} onChange={(e) => setCity(e.target.value)} className="!w-auto min-w-44">
+          <option value="all">كل المدن</option>
+          {cities.map((c) => <option key={c} value={c}>{c}</option>)}
+        </Select>
+        <span className="ms-auto text-sm text-muted">{shown.length} طلبات</span>
+      </div>
+
       {error && <Alert>{error}</Alert>}
       {!rfqs && !error && <Spinner />}
-      {rfqs?.length === 0 && <Empty title="ما فيه طلبات متاحة حاليًا">الطلبات اللي سعّرتوها موجودة في متابعة عروضي.</Empty>}
-      <div className="grid gap-4 md:grid-cols-2">
-        {rfqs?.map((r) => {
-          const rooms = [...new Set(r.classes.map((c) => roomLabels[c.benefits.roomType ?? "SHARED"]))].join("، ");
-          return (
-            <Card key={r.id} className="flex flex-col">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <div className="text-[13px] text-muted" dir="ltr" style={{ textAlign: "right" }}>{r.reference}</div>
-                  <div className="text-lg font-bold">{r.companyName}</div>
-                  <div className="text-sm text-muted">{r.city} · بداية الوثيقة {date(r.policyStart)}</div>
-                </div>
-                {r.pricingStarted && <Badge tone="blue">جاري التسعير</Badge>}
-              </div>
-              <div className="mt-4 flex flex-wrap gap-4 text-sm text-ink-soft">
-                <span className="flex items-center gap-1"><Users size={16} /> {r.totalMembers} عضو</span>
-                <span className="flex items-center gap-1"><Layers size={16} /> {r.classes.length} فئات · {rooms}</span>
-                <span className="flex items-center gap-1"><CalendarDays size={16} /> آخر موعد {date(r.deadline)}</span>
-              </div>
-              <Link href={`/insurer/rfqs/${r.id}`} className="mt-4">
-                <Button className="w-full" variant={r.pricingStarted ? "primary" : "outline"}>{r.pricingStarted ? "متابعة التسعير" : "استعراض الطلب"}</Button>
-              </Link>
-            </Card>
-          );
-        })}
+      <div className="grid gap-[18px] [grid-template-columns:repeat(auto-fill,minmax(310px,1fr))]">
+        {shown.map((r) => (
+          <Card key={r.id} className="flex flex-col gap-3.5 !p-5 transition hover:border-brand">
+            <div className="flex items-center justify-between gap-2.5">
+              <span className="text-[17px] font-bold tracking-wide" dir="ltr">{r.reference}</span>
+              <span className="rounded-full bg-up-bg px-[11px] py-[3px] text-[13px] font-semibold text-up">{r.classes.length} فئات</span>
+            </div>
+            <div className="flex flex-col">
+              <span className="font-semibold">{r.sector ?? "—"}</span>
+              <span className="text-sm text-muted">{r.city} · {sizeOf(r.totalMembers)}</span>
+            </div>
+            <div className="flex gap-2.5">
+              <Mini label="المؤمّن عليهم" value={r.totalMembers} />
+              <Mini label="الفئات" value={r.classes.length} />
+            </div>
+            <div className="mt-0.5 flex items-center justify-between gap-2.5">
+              <span className="text-[13px] text-muted">آخر موعد للعروض: بعد {dayText(daysUntil(r.deadline, now))}</span>
+              <Link href={`/insurer/rfqs/${r.id}`}><Button>استعراض الطلب</Button></Link>
+            </div>
+          </Card>
+        ))}
       </div>
+      {rfqs && shown.length === 0 && (
+        <Card className="text-center text-muted">{rfqs.length ? "لا توجد طلبات مطابقة للفلاتر الحالية." : "لا توجد طلبات متاحة الآن. الطلبات اللي التزمتم بتسعيرها في «تتبع الطلبات»."}</Card>
+      )}
     </Shell>
+  );
+}
+
+function Mini({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="flex-1 rounded-[10px] bg-[#F7F6F2] px-3 py-2.5">
+      <div className="text-xs text-muted">{label}</div>
+      <div className="text-lg font-bold">{value.toLocaleString("en-US")}</div>
+    </div>
   );
 }

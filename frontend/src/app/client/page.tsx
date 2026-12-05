@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, BarChart3, FilePlus2, GitCompare, Pencil, Sparkles } from "lucide-react";
 import { api } from "@/lib/api";
+import { useNow } from "@/lib/insurer";
 import { useRequireRole } from "@/lib/auth";
 import { date } from "@/lib/format";
 import type { Rfq } from "@/lib/types";
@@ -66,7 +67,7 @@ export default function ClientHome() {
 }
 
 function Tracker({ rfq }: { rfq: Rfq }) {
-  const [now] = useState(() => Date.now());
+  const now = useNow();
   const picked = rfq.classes.filter((c) => c.pickedQuoteId != null).length;
   const stages = [
     { label: "إنشاء الطلب", done: true, note: date(rfq.createdAt) },

@@ -84,6 +84,8 @@ export interface Rfq {
   pricingCount: number;
   /** Insurer view: this insurer started pricing (unlocks census and claims). */
   pricingStarted: boolean | null;
+  pricingDueOn?: string | null;
+  revealedClient?: { name: string; crNumber: string | null; contactName: string | null; contactEmail: string | null } | null;
 }
 
 export interface QuoteClass {

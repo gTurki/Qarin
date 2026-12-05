@@ -36,10 +36,12 @@ public class QuoteService {
     private final HospitalRepository hospitals;
 
     private final PricingIntentRepository intents;
+    private final com.example.qarin.repo.UserRepository users;
 
     public QuoteService(RfqRepository rfqs, QuoteRepository quotes, InsurerRepository insurers, HospitalRepository hospitals,
-                        PricingIntentRepository intents) {
+                        PricingIntentRepository intents, com.example.qarin.repo.UserRepository users) {
         this.intents = intents;
+        this.users = users;
         this.rfqs = rfqs;
         this.quotes = quotes;
         this.insurers = insurers;
@@ -62,7 +64,19 @@ public class QuoteService {
     public RfqDto rfq(CurrentUser me, Long rfqId) {
         Long insurerId = requireInsurer(me);
         Rfq r = visibleRfq(rfqId, insurerId);
-        return Mappers.rfqForInsurer(r, insurerId);
+        return Mappers.rfqForInsurer(r, insurerId, revealFor(r, insurerId));
+    }
+
+    /** The client's identity and contact, only once the client chose this insurer's offer. */
+    private com.example.qarin.dto.RfqDtos.ClientReveal revealFor(Rfq r, Long insurerId) {
+        if (!Mappers.chosen(r, insurerId)) {
+            return null;
+        }
+        ClientCompany c = r.getCompany();
+        User contact = r.getCreatedBy() != null ? r.getCreatedBy() : users.findAll().stream()
+                .filter(u -> u.getCompany() != null && u.getCompany().getId().equals(c.getId())).findFirst().orElse(null);
+        return new com.example.qarin.dto.RfqDtos.ClientReveal(c.getName(), c.getCrNumber(),
+                contact == null ? null : contact.getFullName(), contact == null ? null : contact.getEmail());
     }
 
     /** The insurer chose to price this request: unlocks census and claims, and the client sees it is being priced. */

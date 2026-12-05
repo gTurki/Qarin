@@ -5,6 +5,7 @@ import { api } from "@/lib/api";
 import { useRequireRole } from "@/lib/auth";
 import type { MarketInsights } from "@/lib/types";
 import { ClientPortfolio } from "@/components/ClientPortfolio";
+import { useInsurerCounts } from "@/lib/insurer";
 import { MarketPanels } from "@/components/MarketPanels";
 import { PolicyDashboard } from "@/components/PolicyDashboard";
 import { PageHeader, Shell } from "@/components/Shell";
@@ -15,6 +16,7 @@ export default function InsightsPage() {
   const { user, ready } = useRequireRole(["CLIENT", "INSURER", "ADMIN"]);
   const isClient = user?.role === "CLIENT";
   const isInsurer = user?.role === "INSURER";
+  const counts = useInsurerCounts(ready && isInsurer);
   const [m, setM] = useState<MarketInsights | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -33,8 +35,8 @@ export default function InsightsPage() {
 
   if (isInsurer) {
     return (
-      <Shell ready={ready}>
-        <PageHeader title="أداء العملاء" sub="أداء وثائق عملائكم: نسبة الخسارة واتجاهها ومواعيد التجديد." />
+      <Shell ready={ready} counts={counts}>
+        <PageHeader title={<span className="flex flex-wrap items-center gap-3">أداء عملائي الحاليين <span className="rounded-full bg-gray-bg px-[11px] py-[3px] text-[13px] font-semibold text-gray">بيانات تجريبية</span></span>} />
         <ClientPortfolio />
       </Shell>
     );

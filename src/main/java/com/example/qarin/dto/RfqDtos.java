@@ -59,6 +59,11 @@ public final class RfqDtos {
                          Instant createdAt, Instant publishedAt,
                          List<RfqClassDto> classes, int totalMembers, int quotesCount,
                          Long awardedQuoteId, Boolean myQuoteSubmitted,
-                         int pricingCount, Boolean pricingStarted) {
+                         int pricingCount, Boolean pricingStarted,
+                         LocalDate pricingDueOn, ClientReveal revealedClient) {
+    }
+
+    /** Shown to an insurer only after the client chose its offer, to complete the contract. */
+    public record ClientReveal(String name, String crNumber, String contactName, String contactEmail) {
     }
 }
