@@ -30,7 +30,7 @@ export function ClientPortfolio() {
 
   return (
     <>
-      <div className="grid gap-3.5 [grid-template-columns:repeat(auto-fit,minmax(200px,1fr))]">
+      <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
         <Tile label="عدد العملاء" value={String(CLIENTS.length)} />
         <Tile label="إجمالي الأقساط السنوية" value={fmt(premium)} />
         <Tile label="إجمالي المطالبات" value={fmt(claims)} />
@@ -133,7 +133,7 @@ export function PlatformActivity() {
   return (
     <section className="flex flex-col gap-3">
       <span className="text-lg font-bold">نشاطكم على المنصة</span>
-      <div className="grid gap-3.5 [grid-template-columns:repeat(auto-fit,minmax(200px,1fr))]">
+      <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
         <Tile label="الطلبات المتاحة حاليًا" value={String(k.open)} />
         <Tile label="الطلبات الملتزم بتسعيرها" value={String(k.committed)} />
         <Tile label="نسبة تقديم العروض بعد الالتزام" value={pct(k.sent, k.committed)} />

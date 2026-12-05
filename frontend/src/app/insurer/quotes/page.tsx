@@ -82,7 +82,7 @@ export default function Tracking() {
             <span className="text-[32px] font-bold leading-tight">{c.n}</span>
           </button>
         ))}
-        <div className="flex flex-col gap-1.5 rounded-[14px] border border-dashed border-line px-[18px] py-4">
+        <div className="col-span-2 flex flex-col gap-1.5 rounded-[14px] border border-dashed border-line px-[18px] py-4 lg:col-span-1">
           <span className="self-start rounded-full bg-gray-bg px-[11px] py-[3px] text-[13px] font-semibold text-gray">التفاوض والاعتراض</span>
           <span className="text-[15px] text-muted">قريبًا: تقديم طلبات التفاوض والاعتراض على بنود العرض بين الطرفين داخل المنصة.</span>
         </div>

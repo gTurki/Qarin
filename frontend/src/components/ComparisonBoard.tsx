@@ -181,7 +181,7 @@ export function ComparisonBoard({
 
       {!all && (<>
       {/* Offer cards for the active class */}
-      <section className="grid gap-4" style={{ gridTemplateColumns: `repeat(${Math.min(offers.length, 4)}, minmax(0, 1fr))` }}>
+      <section className="no-scrollbar -mx-4 grid snap-x auto-cols-[78%] grid-flow-col gap-3 overflow-x-auto px-4 md:mx-0 md:auto-cols-auto md:grid-flow-row md:gap-4 md:overflow-visible md:px-0 md:[grid-template-columns:repeat(var(--n),minmax(0,1fr))]" style={{ ["--n" as string]: Math.min(offers.length, 4) }}>
         {offers.map((o) => {
           const price = cls.prices[o.id];
           const isPicked = picked === o.id;
@@ -382,7 +382,7 @@ function AllClasses({ offers, classes, onOpen, onNegotiate, negotiated }: {
 
   return (
     <>
-      <section className="grid gap-4" style={{ gridTemplateColumns: `repeat(${Math.min(offers.length, 4)}, minmax(0, 1fr))` }}>
+      <section className="no-scrollbar -mx-4 grid snap-x auto-cols-[78%] grid-flow-col gap-3 overflow-x-auto px-4 md:mx-0 md:auto-cols-auto md:grid-flow-row md:gap-4 md:overflow-visible md:px-0 md:[grid-template-columns:repeat(var(--n),minmax(0,1fr))]" style={{ ["--n" as string]: Math.min(offers.length, 4) }}>
         {offers.map((o) => {
           const t = totals[o.id];
           const picks = pickedBy(o);
