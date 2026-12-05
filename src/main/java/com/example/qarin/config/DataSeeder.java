@@ -57,6 +57,7 @@ public class DataSeeder implements ApplicationRunner {
             return;
         }
         if (users.count() > 0) {
+            seedMarketplace();
             backfillQuoteCensus();
             return;
         }
@@ -136,6 +137,7 @@ public class DataSeeder implements ApplicationRunner {
         rfqs.save(old);
         old.setAwardedQuote(o1);
 
+        seedMarketplace();
         backfillQuoteCensus();
         log.info("Seed complete. Demo password for every account: {}", DEMO_PASSWORD);
     }
@@ -291,6 +293,58 @@ public class DataSeeder implements ApplicationRunner {
         jdbc.execute("ALTER TABLE users MODIFY role VARCHAR(20) NOT NULL");
         jdbc.update("DELETE FROM users WHERE role = 'BROKER' AND id NOT IN (SELECT created_by_id FROM (SELECT created_by_id FROM rfq WHERE created_by_id IS NOT NULL) x)");
         jdbc.update("UPDATE users SET role = 'ADMIN', email = 'admin@qarin.sa', full_name = 'إدارة منصة قارن' WHERE role = 'REGULATOR'");
+    }
+
+    /**
+     * Four more open requests with no offers yet, so the insurer marketplace has a realistic list
+     * (as in the team design). Added once, also to databases seeded before.
+     */
+    private void seedMarketplace() {
+        if (companies.findAll().stream().anyMatch(c -> "4030000003".equals(c.getCrNumber()))) {
+            return;
+        }
+        List<Hospital> all = hospitals.findAll();
+        java.util.function.Function<String, List<Hospital>> top = city -> all.stream()
+                .filter(x -> city.equals(x.getCity()) && x.getTier() != null && x.getTier() <= 2).limit(3).toList();
+        BenefitSpec gold = BenefitSpec.builder().annualLimit(1_000_000).roomType(RoomType.PRIVATE).dentalLimit(5000).opticalLimit(1500)
+                .maternityLimit(20000).opCopayPercent(0).opCopayCap(0).build();
+        BenefitSpec silver = BenefitSpec.builder().annualLimit(1_000_000).roomType(RoomType.SHARED).dentalLimit(3000).opticalLimit(800)
+                .maternityLimit(15000).opCopayPercent(10).opCopayCap(50).build();
+        BenefitSpec basic = BenefitSpec.builder().annualLimit(500_000).roomType(RoomType.SHARED).dentalLimit(2000).opticalLimit(400)
+                .maternityLimit(15000).opCopayPercent(20).opCopayCap(100).build();
+
+        ClientCompany retail = company("أسواق البحر الأحمر", "4030000003", "التجزئة", "جدة");
+        Rfq r1 = rfq(retail, "تجديد التأمين الطبي 2027", RfqStatus.OPEN, 9);
+        r1.setReference("QRN-2026-42011");
+        r1.setNotes("نفضّل شبكة طبية واسعة داخل جدة، ونرغب بتغطية الأسنان في الفئات العليا. للاستفسار: 0551234567 أو hr@redsea-markets.sa");
+        rfqClass(r1, "الإدارة العليا (VIP)", 0, gold, top.apply("جدة"), 12, 10, 24, 2);
+        rfqClass(r1, "المدراء (A)", 1, gold, top.apply("جدة"), 40, 30, 70, 4);
+        rfqClass(r1, "المشرفون (B)", 2, silver, List.of(), 85, 50, 110, 3);
+        rfqClass(r1, "الموظفون (C)", 3, basic, List.of(), 175, 40, 60, 0);
+        rfqs.save(r1);
+
+        ClientCompany factory = company("مصنع الشرقية للبلاستيك", "2050000004", "الصناعة", "الدمام");
+        Rfq r2 = rfq(factory, "تجديد التأمين الطبي 2027", RfqStatus.OPEN, 3);
+        r2.setReference("QRN-2026-42024");
+        rfqClass(r2, "الإدارة (A)", 0, silver, top.apply("الدمام"), 14, 10, 22, 1);
+        rfqClass(r2, "العمال (C)", 1, basic, List.of(), 80, 12, 20, 0);
+        rfqs.save(r2);
+
+        ClientCompany tech = company("حلول السحابة للتقنية", "1010000005", "التقنية", "الرياض");
+        Rfq r3 = rfq(tech, "التأمين الطبي للموظفين 2027", RfqStatus.OPEN, 12);
+        r3.setReference("QRN-2026-42037");
+        rfqClass(r3, "الإدارة (A)", 0, gold, top.apply("الرياض"), 8, 6, 12, 0);
+        rfqClass(r3, "الموظفون (B)", 1, silver, top.apply("الرياض"), 50, 22, 30, 2);
+        rfqs.save(r3);
+
+        ClientCompany transport = company("ساحل الشرق للنقل والخدمات اللوجستية", "2051000006", "النقل", "الخبر");
+        Rfq r4 = rfq(transport, "تجديد التأمين الطبي 2027", RfqStatus.OPEN, 8);
+        r4.setReference("QRN-2026-42049");
+        rfqClass(r4, "الإدارة (A)", 0, gold, top.apply("الخبر"), 9, 7, 15, 1);
+        rfqClass(r4, "المشرفون (B)", 1, silver, List.of(), 27, 15, 30, 0);
+        rfqClass(r4, "السائقون والعمال (C)", 2, basic, List.of(), 85, 10, 14, 0);
+        rfqs.save(r4);
+        log.info("Added four open demo requests for the insurer marketplace.");
     }
 
     private void backfillQuoteCensus() {
