@@ -65,7 +65,7 @@ body{color:var(--cream);font-family:"IBM Plex Sans Arabic",sans-serif;-webkit-fo
 .count{display:inline-block;font-variant-numeric:tabular-nums}
 .pop{animation:pop .7s var(--e)} @keyframes pop{35%{transform:scale(1.14)}}
 .center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
-.tw .ch{color:transparent;transition:color .12s linear} .tw .ch.v{color:inherit}
+.tw .ch{color:transparent;transition:color .45s cubic-bezier(.2,.7,.3,1)} .tw .ch.v{color:inherit}
 .caret{display:inline-block;width:0;position:relative}
 .caret::after{content:"";position:absolute;left:-10px;top:.18em;width:4px;height:1em;background:var(--acc);border-radius:2px;animation:blink 1s steps(1) infinite}
 .caret.done{opacity:0;transition:opacity .6s 1.6s} @keyframes blink{50%{opacity:0}}
@@ -401,10 +401,10 @@ body{color:var(--cream);font-family:"IBM Plex Sans Arabic",sans-serif;-webkit-fo
   <h2 class="ttl" data-step="0" style="top:140px">وكيل ذكي يقرأ ويفحص ويقارن</h2>
   <div class="term card" data-step="0" style="--d:200ms">
     <div class="bar">qarin · agent<i></i><i></i><i></i></div>
-    <div class="row" data-step="1"><span class="k r">1</span><div class="t">قراءة تقرير المطالبات…<br><span class="tw" data-at="1" data-delay="500" data-speed="28">فترة التغطية 30 شهرًا · استُخرج جدول المنافع الحالي</span></div></div>
-    <div class="row" data-step="2"><span class="k w">!</span><div class="t">فحص ملف الموظفين…<br><span class="tw" data-at="2" data-delay="500" data-speed="28">موظف عمره 10 سنوات · يلزم التصحيح أو الإقرار قبل المتابعة</span></div></div>
-    <div class="row" data-step="3"><span class="k r">3</span><div class="t">قراءة عرض النخيل (PDF)…<br><span class="tw" data-at="3" data-delay="500" data-speed="28">فئتان · 4 من 5 مستشفيات مطلوبة · نقص جوهري</span></div></div>
-    <div class="row" data-step="4"><span class="k ok">✓</span><div class="t"><span class="tw" data-at="4" data-delay="300" data-speed="28">التوصية: درع الصحة للتأمين، يحقق الطلب كاملًا</span></div></div>
+    <div class="row" data-step="1"><span class="k r">1</span><div class="t">قراءة تقرير المطالبات…<br><span class="tw" data-at="1" data-delay="500" data-speed="14">فترة التغطية 30 شهرًا · استُخرج جدول المنافع الحالي</span></div></div>
+    <div class="row" data-step="2"><span class="k w">!</span><div class="t">فحص ملف الموظفين…<br><span class="tw" data-at="2" data-delay="500" data-speed="14">موظف عمره 10 سنوات · يلزم التصحيح أو الإقرار قبل المتابعة</span></div></div>
+    <div class="row" data-step="3"><span class="k r">3</span><div class="t">قراءة عرض النخيل (PDF)…<br><span class="tw" data-at="3" data-delay="500" data-speed="14">فئتان · 4 من 5 مستشفيات مطلوبة · نقص جوهري</span></div></div>
+    <div class="row" data-step="4"><span class="k ok">✓</span><div class="t"><span class="tw" data-at="4" data-delay="300" data-speed="14">التوصية: درع الصحة للتأمين، يحقق الطلب كاملًا</span></div></div>
   </div>
   <div class="caps">
     <div class="cap card a-right" data-step="1"><svg class="ic" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5v15z"/><path d="M20 17v5H6.5A2.5 2.5 0 0 1 4 19.5"/></svg><div><h4>يقرأ أي صيغة</h4><p>تقارير المطالبات وعروض الأسعار بصيغ PDF المختلفة</p></div></div>
@@ -576,7 +576,7 @@ const CONFIG = {
     { name: 'لينا العتيبي', role: 'مهندسة ذكاء اصطناعي · NLP', photo: 'pitch/team/leena.jpg' },
     { name: 'جنى الزبيدي', role: 'مهندسة ذكاء اصطناعي · علم البيانات', photo: 'pitch/team/jana.jpg' },
   ],
-  typeSpeed: 40,
+  typeSpeed: 16,
 };
 {
 const $ = (s,r=document)=>r.querySelector(s), $$ = (s,r=document)=>[...r.querySelectorAll(s)];
