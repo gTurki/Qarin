@@ -32,10 +32,12 @@ public class ClaimsController {
         if (!name.toLowerCase().endsWith(".pdf")) {
             throw ApiException.badRequest("ارفعوا تقرير المطالبات بصيغة PDF");
         }
-        // Current policy runs 1 Jan to 31 Dec; the renewal starts the day after it ends.
-        LocalDate to = LocalDate.now().withDayOfMonth(1).minusDays(1);
-        return demo(name, to.plusDays(1).minusMonths(30), to, LocalDate.of(LocalDate.now().getYear() + 1, 1, 1), 298);
+        // Demo report: 30 months, full 2024 and 2025 plus the first half of 2026.
+        return demo(name, DEMO_FROM, DEMO_TO, LocalDate.of(LocalDate.now().getYear() + 1, 1, 1), 298);
     }
+
+    public static final LocalDate DEMO_FROM = LocalDate.of(2024, 1, 1);
+    public static final LocalDate DEMO_TO = LocalDate.of(2026, 6, 30);
 
     /** Fixed demo extraction (the prototype does not parse the report). */
     public static ClaimsSummary demo(String name, LocalDate from, LocalDate to, LocalDate policyStart, int members) {

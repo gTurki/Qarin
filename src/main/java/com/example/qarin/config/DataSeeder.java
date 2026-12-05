@@ -380,8 +380,13 @@ public class DataSeeder implements ApplicationRunner {
             // Demo claims history (30 months) for requests created before claims were required.
             if (r.getClaimsFileName() == null) {
                 r.setClaimsFileName("claims_experience_2024-2026.pdf");
-                r.setClaimsFrom(java.time.LocalDate.of(2024, 6, 1));
-                r.setClaimsTo(java.time.LocalDate.of(2026, 11, 30));
+                r.setClaimsFrom(com.example.qarin.web.ClaimsController.DEMO_FROM);
+                r.setClaimsTo(com.example.qarin.web.ClaimsController.DEMO_TO);
+            }
+            // Demo: the claims report covers full 2024 and 2025 plus the first half of 2026.
+            if (java.time.LocalDate.of(2024, 6, 1).equals(r.getClaimsFrom()) && java.time.LocalDate.of(2026, 11, 30).equals(r.getClaimsTo())) {
+                r.setClaimsFrom(com.example.qarin.web.ClaimsController.DEMO_FROM);
+                r.setClaimsTo(com.example.qarin.web.ClaimsController.DEMO_TO);
             }
         }
         // Demo: رواء has started pricing the open request but has not sent an offer yet.
