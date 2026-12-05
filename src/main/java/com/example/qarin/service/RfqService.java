@@ -216,6 +216,10 @@ public class RfqService {
             r.setClaimsFrom(req.claimsFrom());
             r.setClaimsTo(req.claimsTo());
         }
+        // Null keeps the previous review (file not re-uploaded); an empty string clears it.
+        if (req.censusReview() != null) {
+            r.setCensusReview(req.censusReview().isBlank() ? null : req.censusReview().trim());
+        }
         if (r.getCompany() != null) {
             if (req.sector() != null && !req.sector().isBlank()) r.getCompany().setSector(req.sector().trim());
             if (req.city() != null && !req.city().isBlank()) r.getCompany().setCity(req.city().trim());

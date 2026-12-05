@@ -43,6 +43,7 @@ public final class RfqDtos {
             String claimsFileName,
             LocalDate claimsFrom,
             LocalDate claimsTo,
+            String censusReview,
             @NotEmpty @Valid List<RfqClassRequest> classes) {
     }
 
@@ -54,7 +55,7 @@ public final class RfqDtos {
     public record RfqDto(Long id, String reference, String title, RfqStatus status, int revision,
                          String companyName, String sector, String city,
                          LocalDate policyStart, LocalDate deadline, String notes,
-                         String claimsFileName, LocalDate claimsFrom, LocalDate claimsTo,
+                         String claimsFileName, LocalDate claimsFrom, LocalDate claimsTo, String censusReview,
                          Instant createdAt, Instant publishedAt,
                          List<RfqClassDto> classes, int totalMembers, int quotesCount,
                          Long awardedQuoteId, Boolean myQuoteSubmitted,

@@ -39,7 +39,7 @@ public final class Mappers {
         return new RfqDto(r.getId(), r.getReference(), r.getTitle(), r.getStatus(), r.getRevision(),
                 c.getName(), c.getSector(), c.getCity(),
                 r.getPolicyStart(), r.getDeadline(), r.getNotes(),
-                r.getClaimsFileName(), r.getClaimsFrom(), r.getClaimsTo(), r.getCreatedAt(), r.getPublishedAt(),
+                r.getClaimsFileName(), r.getClaimsFrom(), r.getClaimsTo(), r.getCensusReview(), r.getCreatedAt(), r.getPublishedAt(),
                 r.getClasses().stream().map(Mappers::rfqClass).toList(), members,
                 includeQuoteCount ? (int) r.getQuotes().stream().filter(q -> q.getStatus() != QuoteStatus.WITHDRAWN).count() : 0,
                 r.getAwardedQuote() == null ? null : r.getAwardedQuote().getId(), myQuoteSubmitted,
@@ -77,6 +77,7 @@ public final class Mappers {
                 anonymousClient(r), c.getSector(), c.getCity(),
                 r.getPolicyStart(), r.getDeadline(), null,
                 started ? r.getClaimsFileName() : null, started ? r.getClaimsFrom() : null, started ? r.getClaimsTo() : null,
+                started ? r.getCensusReview() : null,
                 r.getCreatedAt(), r.getPublishedAt(), classes, members(r), 0, null, quoted, 0, started);
     }
 

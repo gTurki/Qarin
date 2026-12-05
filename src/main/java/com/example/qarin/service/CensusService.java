@@ -98,6 +98,10 @@ public class CensusService {
         List<Integer> unknownRelation = new ArrayList<>();
         List<Integer> incomplete = new ArrayList<>();
         List<Integer> duplicates = new ArrayList<>();
+        List<Integer> futureDob = new ArrayList<>();
+        List<Integer> implausibleAge = new ArrayList<>();
+        List<Integer> youngParents = new ArrayList<>();
+        Map<Integer, Integer> youngEmployeeAges = new TreeMap<>();
         Set<String> seenIds = new HashSet<>();
         int total = 0;
 
@@ -113,6 +117,11 @@ public class CensusService {
             if (cls == null || age == null || text(r, cRel) == null) {
                 incomplete.add(excelRow);
                 continue;
+            }
+            if (age < 0) {
+                futureDob.add(excelRow);
+            } else if (age > 100) {
+                implausibleAge.add(excelRow);
             }
             String id = cId >= 0 ? text(r, cId) : null;
             if (id != null && !seenIds.add(id)) {
@@ -140,11 +149,25 @@ public class CensusService {
                 oldChildren.add(excelRow);
                 oldChildBands.merge(band(age), 1, Integer::sum);
             }
-            if (rel == Relation.EMPLOYEE && age < 18) youngEmployees.add(excelRow);
+            if (rel == Relation.EMPLOYEE && age >= 0 && age < 18) {
+                youngEmployees.add(excelRow);
+                youngEmployeeAges.merge(age, 1, Integer::sum);
+            }
+            if (rel == Relation.PARENT && age >= 0 && age < 35) youngParents.add(excelRow);
             if (rel == Relation.SPOUSE && age < 18) youngSpouses.add(excelRow);
         }
 
         List<Issue> issues = new ArrayList<>();
+        if (!futureDob.isEmpty()) {
+            issues.add(new Issue("future_dob", "WARN",
+                    futureDob.size() + " " + (futureDob.size() == 1 ? "عضو تاريخ ميلاده" : "أعضاء تاريخ ميلادهم") + " في المستقبل",
+                    "تاريخ الميلاد بعد تاريخ اليوم. غالبًا السنة مكتوبة غلط (هجري بدل ميلادي؟).", futureDob.size(), futureDob));
+        }
+        if (!implausibleAge.isEmpty()) {
+            issues.add(new Issue("implausible_age", "WARN",
+                    implausibleAge.size() + " عضو عمره فوق 100 سنة",
+                    "راجعوا تاريخ الميلاد: غالبًا خطأ في الإدخال.", implausibleAge.size(), implausibleAge));
+        }
         if (!oldChildren.isEmpty()) {
             List<String> parts = new ArrayList<>();
             oldChildBands.forEach((b, n) -> parts.add((n == 1 ? "واحد" : String.valueOf(n)) + " " + b));
@@ -154,9 +177,17 @@ public class CensusService {
                     oldChildren.size(), oldChildren));
         }
         if (!youngEmployees.isEmpty()) {
+            List<String> ages = new ArrayList<>();
+            youngEmployeeAges.forEach((a, n) -> ages.add(n == 1 ? "واحد عمره " + years(a) : n + " أعمارهم " + years(a)));
             issues.add(new Issue("employee_under_18", "WARN",
                     (youngEmployees.size() == 1 ? "موظف واحد" : youngEmployees.size() + " موظفين") + " عمره أقل من 18 سنة",
-                    "غالبًا تاريخ الميلاد مكتوب غلط، أو العضو تابع مو موظف.", youngEmployees.size(), youngEmployees));
+                    String.join("، ", ages) + ". نظام العمل ما يسمح بتوظيف أقل من 15 سنة، فغالبًا تاريخ الميلاد غلط أو العضو تابع مو موظف.",
+                    youngEmployees.size(), youngEmployees));
+        }
+        if (!youngParents.isEmpty()) {
+            issues.add(new Issue("parent_under_35", "WARN",
+                    youngParents.size() + " مسجلين «أب/أم» وأعمارهم أقل من 35 سنة",
+                    "عمر الوالد أقل من المتوقع. راجعوا صلة القرابة (زوج/زوجة؟) أو تاريخ الميلاد.", youngParents.size(), youngParents));
         }
         if (!youngSpouses.isEmpty()) {
             issues.add(new Issue("spouse_under_18", "WARN",
@@ -165,7 +196,7 @@ public class CensusService {
         }
         if (!seniors.isEmpty()) {
             issues.add(new Issue("over_65", "INFO",
-                    seniors.size() + " عضو فوق 65 سنة",
+                    seniors.size() + (seniors.size() >= 3 && seniors.size() <= 10 ? " أعضاء" : " عضو") + " فوق 65 سنة",
                     "شركات التأمين بتطلب نموذج إفصاح صحي لهم، وأسعارهم تكون مبدئية لين يوصل.", seniors.size(), seniors));
         }
         if (!unknownRelation.isEmpty()) {
@@ -183,9 +214,20 @@ public class CensusService {
                     "ما انحسبت: الفئة أو صلة القرابة أو تاريخ الميلاد فاضي.", incomplete.size(), incomplete));
         }
 
+        List<String> noEmployees = census.entrySet().stream().filter(e -> e.getValue()[0] == 0).map(Map.Entry::getKey).toList();
+        if (!noEmployees.isEmpty()) {
+            issues.add(new Issue("class_without_employees", "WARN",
+                    "فئة بدون موظفين: " + String.join("، ", noEmployees),
+                    "الفئة فيها تابعين بس. التابع لازم يكون على فئة الموظف نفسه، راجعوا عمود الفئة.", noEmployees.size(), List.of()));
+        }
+
         List<ClassCensus> classes = new ArrayList<>();
         census.forEach((k, c) -> classes.add(new ClassCensus(k, c[0], c[1], c[2], c[3], c[0] + c[1] + c[2] + c[3])));
         return new CensusResult(fileName, total, classes, issues, incomplete.size());
+    }
+
+    private static String years(int n) {
+        return n + (n >= 3 && n <= 10 ? " سنوات" : " سنة");
     }
 
     private static String band(int age) {

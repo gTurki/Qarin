@@ -72,6 +72,7 @@ export interface Rfq {
   claimsFileName: string | null;
   claimsFrom: string | null;
   claimsTo: string | null;
+  censusReview: string | null;
   createdAt: string;
   publishedAt: string | null;
   classes: RfqClass[];

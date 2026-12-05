@@ -220,6 +220,12 @@ export default function PriceRfq() {
                 </tbody>
               </table>
             </div>
+            {rfq.censusReview && (
+              <div className="mt-4 rounded-xl border border-note-line bg-ask-bg px-4 py-3 text-[14px] leading-7 text-note-text">
+                <div className="flex items-center gap-2 font-bold"><AlertTriangle size={16} className="text-note-strong" /> ملاحظات على ملف الموظفين كمّل عليها العميل</div>
+                <div className="whitespace-pre-line">{rfq.censusReview}</div>
+              </div>
+            )}
           </Card>
 
           {/* Claims experience */}

@@ -45,6 +45,10 @@ public class Rfq {
     private LocalDate claimsFrom;
     private LocalDate claimsTo;
 
+    /** Census file problems the client acknowledged or disputed instead of fixing, one per line; shown to insurers who price. */
+    @Column(length = 4000)
+    private String censusReview;
+
     private LocalDate policyStart;
     private LocalDate deadline;
 

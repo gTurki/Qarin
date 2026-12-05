@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Building2, FileCheck2, FileText, History, Lock, Upload } from "lucide-react";
+import { AlertTriangle, ArrowDown, Check, MessageSquareWarning, Undo2, ArrowLeft, ArrowRight, ArrowUp, Building2, FileCheck2, FileText, History, Lock, Upload } from "lucide-react";
 import { ApiError, api, download, post, put, upload } from "@/lib/api";
 import { RULES, date, emptyBenefits, lastYearToB, money } from "@/lib/format";
 import type { Benefits, CensusResult, ClaimsSummary, Hospital, Profile, Rfq, RoomType } from "@/lib/types";
@@ -34,7 +34,10 @@ const ROOMS: { value: RoomType; label: string }[] = [
   { value: "SEMI_PRIVATE", label: "شبه خاصة" },
   { value: "SHARED", label: "مشتركة" },
 ];
-const STEPS = ["الخبرة التأمينية السابقة", "الموظفين", "المنافع المطلوبة", "مراجعة واعتماد"];
+const STEPS = ["الموظفين", "الخبرة التأمينية السابقة", "المنافع المطلوبة", "مراجعة واعتماد"];
+
+/** How the client resolved a census problem without fixing the file. */
+type Resolution = { kind: "ack" | "dispute"; note: string };
 const FEE = 99;
 
 const members = (c: ClassDraft) => c.employees + c.spouses + c.children + c.seniors;
@@ -82,6 +85,9 @@ export function RequestForm({ existing }: { existing?: Rfq }) {
   const [active, setActive] = useState(0);
   const [census, setCensus] = useState<CensusResult | null>(null);
   const [openIssue, setOpenIssue] = useState<string | null>(null);
+  const [resolved, setResolved] = useState<Record<string, Resolution>>({});
+  const [disputing, setDisputing] = useState<string | null>(null);
+  const [draftNote, setDraftNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const censusRef = useRef<HTMLInputElement>(null);
@@ -102,23 +108,34 @@ export function RequestForm({ existing }: { existing?: Rfq }) {
   const update = (i: number, patch: Partial<ClassDraft>) => setClasses((cs) => cs.map((c, j) => (j === i ? { ...c, ...patch } : c)));
   const setBenefit = (patch: Partial<Benefits>) => update(active, { benefits: { ...cls.benefits, ...patch } });
 
+  // Problems in the uploaded census file block the employees step until fixed, acknowledged or disputed. INFO notes never block.
+  const warnings = (census?.issues ?? []).filter((i) => i.severity === "WARN");
+  const openIssues = warnings.filter((i) => !resolved[i.key]);
+  const censusReview = census
+    ? warnings.map((i) => {
+        const r = resolved[i.key];
+        return `• ${i.titleAr}${i.rows.length ? ` (صفوف ${i.rows.slice(0, 15).join("، ")}${i.rows.length > 15 ? " …" : ""})` : ""}: ${r?.kind === "dispute" ? `اعترض العميل: ${r.note}` : "أقرّ العميل بالملاحظة"}`;
+      }).join("\n")
+    : null;
+
   // What blocks each step, in order. "Next" stays disabled until its step is clear.
-  const blockers = useMemo(() => {
+  const blockers = (() => {
     const required = profile?.requiredClaimsMonths ?? 30;
     return [
+      [
+        ...(classes.length === 0 ? ["ارفعوا ملف الموظفين (Excel)"] : []),
+        ...(classes.length > 0 && total === 0 ? ["ملف الموظفين ما فيه أعضاء"] : []),
+        ...(openIssues.length > 0 ? [`فيه ${openIssues.length} ملاحظات على ملف الموظفين: صحّحوها وارفعوا الملف من جديد، أو أقرّوا بها، أو اعترضوا عليها`] : []),
+        ...(tooBigChange ? [`عدد الأعضاء تغيّر من ${originalTotal} إلى ${total} (أكثر من 10%). هذا يحتاج طلب جديد`] : []),
+      ],
       [
         ...(!profile?.complete ? ["أكملوا ملف الشركة (السجل التجاري، القطاع، المنطقة، تاريخ التأسيس)"] : []),
         ...(!claims ? ["أرفقوا تقرير المطالبات السابقة (PDF)"] : []),
         ...(claims && claims.months < required ? [`تقرير المطالبات يغطي ${claims.months} شهر، والمطلوب ${required} شهر`] : []),
       ],
-      [
-        ...(classes.length === 0 ? ["ارفعوا ملف الموظفين (Excel)"] : []),
-        ...(classes.length > 0 && total === 0 ? ["ملف الموظفين ما فيه أعضاء"] : []),
-        ...(tooBigChange ? [`عدد الأعضاء تغيّر من ${originalTotal} إلى ${total} (أكثر من 10%). هذا يحتاج طلب جديد`] : []),
-      ],
       classes.flatMap((c) => benefitProblems(c).map((p) => `فئة ${c.name}: ${p}`)),
     ];
-  }, [profile, claims, classes, total, tooBigChange, originalTotal]);
+  })();
   const firstBlocked = blockers.findIndex((b) => b.length > 0);
   const canReach = (i: number) => firstBlocked === -1 || i <= firstBlocked;
 
@@ -141,6 +158,8 @@ export function RequestForm({ existing }: { existing?: Rfq }) {
     try {
       const res = await upload<CensusResult>("/client/census/check", file);
       setCensus(res);
+      setResolved({});
+      setDisputing(null);
       setClasses((cs) => {
         const byName = new Map(cs.map((c) => [c.name.trim().toLowerCase(), c]));
         const next = res.classes.map((u) => {
@@ -173,7 +192,7 @@ export function RequestForm({ existing }: { existing?: Rfq }) {
     setBusy(true);
     const body = {
       title: existing?.title ?? null, policyStart: claims?.policyStart ?? null, deadline: null, notes: existing?.notes ?? null,
-      claimsFileName: claims?.fileName ?? null, claimsFrom: claims?.from ?? null, claimsTo: claims?.to ?? null,
+      claimsFileName: claims?.fileName ?? null, claimsFrom: claims?.from ?? null, claimsTo: claims?.to ?? null, censusReview,
       classes: classes.map((c) => ({
         id: c.id, name: c.name, benefits: { ...c.benefits, opCopayCap: c.benefits.opCopayPercent ? c.benefits.opCopayCap : 0 }, hospitalIds: c.hospitalIds,
         employees: c.employees, spouses: c.spouses, children: c.children, seniors: c.seniors,
@@ -209,8 +228,8 @@ export function RequestForm({ existing }: { existing?: Rfq }) {
       </div>
       {error && <Alert>{error}</Alert>}
 
-      {/* Step 1: claims history (company data comes from the profile) */}
-      {step === 0 && (
+      {/* Step 2: claims history (company data comes from the profile) */}
+      {step === 1 && (
         <>
           <Card>
             <SectionTitle aside={<Link href="/client/profile" className="text-sm font-semibold">تعديل ملف الشركة</Link>}>بيانات الشركة</SectionTitle>
@@ -253,8 +272,8 @@ export function RequestForm({ existing }: { existing?: Rfq }) {
         </>
       )}
 
-      {/* Step 2: employees, read-only from the Excel file */}
-      {step === 1 && (
+      {/* Step 1: employees, read-only from the Excel file */}
+      {step === 0 && (
         <Card className="flex flex-col gap-4">
           <SectionTitle aside={<button type="button" className="text-sm font-semibold text-brand hover:text-brand-dark" onClick={() => download("/client/census/template", "قالب_الأعضاء.xlsx").catch((e) => setError(e.message))}>تحميل قالب Excel</button>}>
             الموظفين *
@@ -316,26 +335,80 @@ export function RequestForm({ existing }: { existing?: Rfq }) {
           {isOpen && !tooBigChange && census && <Alert tone="amber">التعديل ضمن حد 10% ({originalTotal} ← {total} عضو)، فيطلع نسخة {revision + 1} من نفس الطلب.</Alert>}
 
           {census && census.issues.length > 0 && (
-            <div className="flex flex-col gap-3 rounded-xl border border-note-line bg-note p-4">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 font-bold text-note-text"><AlertTriangle size={20} className="text-note-strong" /> فحص الملف: {census.issues.length} ملاحظات</div>
-                <AiTag label="فحص تلقائي" />
-              </div>
-              {census.issues.map((iss) => (
-                <div key={iss.key} className="rounded-[10px] border border-[#F3E2BD] bg-white px-3.5 py-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <div className="font-semibold">{iss.titleAr}</div>
-                      <div className="text-[13px] leading-relaxed text-muted">{iss.detailAr}</div>
-                    </div>
-                    <button className="whitespace-nowrap text-sm font-bold text-brand" onClick={() => setOpenIssue(openIssue === iss.key ? null : iss.key)}>
-                      {openIssue === iss.key ? "إخفاء" : `عرض الصفوف (${iss.count})`}
-                    </button>
-                  </div>
-                  {openIssue === iss.key && <div className="mt-2 text-[13px] text-ink-soft">صفوف الملف: <span dir="ltr">{iss.rows.slice(0, 40).join("، ")}{iss.rows.length > 40 ? " …" : ""}</span></div>}
+            <div className={cx("flex flex-col gap-3 rounded-xl border p-4", openIssues.length ? "border-note-line bg-note" : "border-mint-line bg-mint-soft")}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 font-bold text-note-text">
+                  {openIssues.length ? <AlertTriangle size={20} className="text-note-strong" /> : <Check size={20} className="text-brand" />}
+                  فحص الملف: {warnings.length ? (openIssues.length ? `${openIssues.length} من ${warnings.length} ملاحظات تحتاج قرار` : "كل الملاحظات لها قرار") : "ملاحظات للعلم"}
                 </div>
-              ))}
-              <div className="text-[13px] text-note-text">صحّحوا الملاحظات في الملف وارفعوه مرة ثانية، عشان كل شركات التأمين تسعّر على بيانات صحيحة.</div>
+                <div className="flex items-center gap-2">
+                  {openIssues.length > 1 && (
+                    <Button variant="secondary" className="px-3 py-1.5 text-sm"
+                      onClick={() => setResolved((r) => ({ ...r, ...Object.fromEntries(openIssues.map((i) => [i.key, { kind: "ack" as const, note: "" }])) }))}>
+                      <Check size={14} /> أقرّ بكل الملاحظات
+                    </Button>
+                  )}
+                  <AiTag label="فحص تلقائي" />
+                </div>
+              </div>
+              {census.issues.map((iss) => {
+                const r = resolved[iss.key];
+                const info = iss.severity === "INFO";
+                return (
+                  <div key={iss.key} className={cx("rounded-[10px] border bg-white px-3.5 py-3", r ? "border-mint-line" : info ? "border-line" : "border-[#F3E2BD]")}>
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2 font-semibold">
+                          {iss.titleAr}
+                          {info && <span className="rounded-md bg-canvas px-2 py-0.5 text-xs font-semibold text-muted">للعلم</span>}
+                          {r?.kind === "ack" && <span className="rounded-md bg-mint px-2 py-0.5 text-xs font-semibold text-brand-dark">أقرّيتم بها</span>}
+                          {r?.kind === "dispute" && <span className="rounded-md bg-up-bg px-2 py-0.5 text-xs font-semibold text-up">اعترضتم عليها</span>}
+                        </div>
+                        <div className="text-[13px] leading-relaxed text-muted">{iss.detailAr}</div>
+                        {r?.kind === "dispute" && <div className="mt-1 text-[13px] text-up">اعتراضكم: {r.note}</div>}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {iss.rows.length > 0 && (
+                          <button className="whitespace-nowrap text-sm font-bold text-brand" onClick={() => setOpenIssue(openIssue === iss.key ? null : iss.key)}>
+                            {openIssue === iss.key ? "إخفاء الصفوف" : `عرض الصفوف (${iss.count})`}
+                          </button>
+                        )}
+                        {!info && (r ? (
+                          <Button variant="ghost" className="px-2.5 py-1 text-sm" onClick={() => setResolved((x) => Object.fromEntries(Object.entries(x).filter(([k]) => k !== iss.key)))}><Undo2 size={14} /> تراجع</Button>
+                        ) : disputing !== iss.key && (
+                          <>
+                            <Button variant="secondary" className="px-3 py-1.5 text-sm" onClick={() => setResolved((x) => ({ ...x, [iss.key]: { kind: "ack", note: "" } }))}>
+                              <Check size={14} /> أقرّ وأكمل
+                            </Button>
+                            <Button variant="ghost" className="px-3 py-1.5 text-sm" onClick={() => { setDisputing(iss.key); setDraftNote(""); }}>
+                              <MessageSquareWarning size={14} /> اعتراض
+                            </Button>
+                          </>
+                        ))}
+                      </div>
+                    </div>
+                    {openIssue === iss.key && <div className="mt-2 text-[13px] text-ink-soft">صفوف الملف: <span dir="ltr">{iss.rows.slice(0, 40).join("، ")}{iss.rows.length > 40 ? " …" : ""}</span></div>}
+                    {disputing === iss.key && (
+                      <div className="mt-3 flex flex-col gap-2 rounded-lg bg-canvas p-3">
+                        <label className="text-sm font-semibold">ليش البيانات صحيحة؟ *</label>
+                        <textarea rows={2} value={draftNote} onChange={(e) => setDraftNote(e.target.value)} placeholder="مثال: الموظف متدرب ضمن برنامج تدريب صيفي، وتاريخ ميلاده صحيح"
+                          className="w-full rounded-[10px] border border-line-strong bg-white px-3 py-2 text-[15px] outline-none focus:border-brand" />
+                        <div className="flex justify-end gap-2">
+                          <Button variant="secondary" className="px-3 py-1.5 text-sm" onClick={() => setDisputing(null)}>إلغاء</Button>
+                          <Button className="px-3 py-1.5 text-sm" disabled={draftNote.trim().length < 5}
+                            onClick={() => { setResolved((x) => ({ ...x, [iss.key]: { kind: "dispute", note: draftNote.trim() } })); setDisputing(null); }}>
+                            إرسال الاعتراض
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+              <div className="text-[13px] leading-6 text-note-text">
+                الأفضل تصححون الملف وترفعونه من جديد. وإذا تبون تكملون بنفس الملف، أقرّوا بالملاحظة أو اعترضوا عليها:
+                قراركم يوصل لشركات التأمين مع بيانات الموظفين، عشان تسعّر وهي عارفة.
+              </div>
             </div>
           )}
         </Card>
@@ -440,7 +513,14 @@ export function RequestForm({ existing }: { existing?: Rfq }) {
               </tbody>
             </table>
           </div>
-          {census && census.issues.length > 0 && <Alert tone="amber">فيه {census.issues.length} ملاحظات على ملف الموظفين ما انحلّت. تقدرون تعتمدون، بس الأفضل تصححونها أول.</Alert>}
+          {warnings.length > 0 && (
+            <Alert tone="amber">
+              <b>ملاحظات ملف الموظفين اللي كمّلتوا عليها ({warnings.length}):</b> بتظهر لشركات التأمين مع قراركم.
+              <ul className="mt-1 list-inside list-disc">
+                {warnings.map((i) => <li key={i.key}>{i.titleAr}: {resolved[i.key]?.kind === "dispute" ? `اعتراض (${resolved[i.key].note})` : "إقرار"}</li>)}
+              </ul>
+            </Alert>
+          )}
           {!existing && (
             <div className="flex items-center justify-between rounded-xl border border-line bg-canvas px-4 py-3 text-[15px]">
               <span>رسوم الطلب</span>
