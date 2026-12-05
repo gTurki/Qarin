@@ -397,7 +397,7 @@ function AllClasses({ offers, classes, onOpen, onNegotiate, negotiated }: {
               <div className="text-[13px] text-muted">ريال لكل الفئات ({members} عضو) · بدون ضريبة{!t.complete && " · لم يُسعّر جميع الفئات"}</div>
               <div className="text-sm text-ink-soft">متوسط الشخص {money(t.perPerson == null ? null : Math.round(t.perPerson))} ريال</div>
               <div className="mt-auto pt-2 text-sm">
-                {picks.length ? <span className="font-semibold text-brand">✓ مختار {picks.length === 1 ? forClass(picks[0]) : `للفئات ${picks.map((p) => p.replace(/^ال?فئةs+/, "")).join("، ")}`}</span> : <span className="text-muted">لم يُختر لأي فئة</span>}
+                {picks.length ? <span className="font-semibold text-brand">✓ مختار {picks.length === 1 ? forClass(picks[0]) : `للفئات ${picks.map((p) => p.replace(/^ال?فئة\s+/, "")).join("، ")}`}</span> : <span className="text-muted">لم يُختر لأي فئة</span>}
                 {onNegotiate && <NegotiateButton name={o.name} done={!!negotiated[o.id]} onSend={(note) => onNegotiate(o.id, note)} />}
               </div>
             </div>
